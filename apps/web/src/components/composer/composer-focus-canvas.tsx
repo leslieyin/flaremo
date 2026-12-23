@@ -17,6 +17,7 @@ import {
 } from "@/components/composer/composer-canvas-toolbar";
 import { ComposerFileChips } from "@/components/composer/composer-file-chips";
 import {
+  ComposerMentionSuggestions,
   ComposerTagSuggestions,
   ComposerWikiSuggestions,
 } from "@/components/composer/composer-suggestion-lists";
@@ -24,7 +25,7 @@ import { VoiceCaptureBar } from "@/components/composer/voice-capture-bar";
 import { RichComposerEditor } from "@/components/rich-composer-editor";
 import { Dialog, DialogPortal } from "@/components/ui/dialog";
 import { useComposerSuggestions } from "@/hooks/use-composer-suggestions";
-import { useComposerVoice } from "@/hooks/use-composer-voice";
+import type { UseComposerVoiceResult } from "@/hooks/use-composer-voice";
 import { useInlineImageUploads } from "@/hooks/use-inline-image-uploads";
 import { useI18n } from "@/i18n";
 import type { MemoCaptureInput } from "@/lib/local-memo-capture";
@@ -40,6 +41,8 @@ export type ComposerFocusCanvasProps = {
   showVisibility?: boolean;
   tags?: TagSuggestion[];
   captureAvailable?: boolean;
+  /** Shared voice session owned by MemoComposer so closing never disposes it. */
+  voice: UseComposerVoiceResult;
   onDraftChange: (draft: MemoCaptureInput) => void;
   onSubmitMemo: (input: MemoCaptureInput) => Promise<void>;
   onVisibilityChange?: (visibility: MemoVisibility) => void;
@@ -59,6 +62,7 @@ export function ComposerFocusCanvas({
   showVisibility = false,
   tags,
   captureAvailable = false,
+  voice,
   onDraftChange,
   onSubmitMemo,
   onVisibilityChange,
@@ -176,6 +180,7 @@ export function ComposerFocusCanvas({
   const {
     setActiveTagToken,
     setActiveWikiToken,
+    setActiveMentionToken,
     handleSuggestionKeyDown,
     activeIndex: suggestionIndex,
     setActiveIndex: setSuggestionIndex,
@@ -186,17 +191,18 @@ export function ComposerFocusCanvas({
     wikiSuggestions,
     showWikiSuggestions,
     acceptWikiSuggestion,
+    mentionSuggestions,
+    showMentionSuggestions,
+    acceptMentionSuggestion,
   } = useComposerSuggestions({
     editorRef: canvasEditorRef,
     containerRef: editorBoxRef,
     isPending,
     tags,
+    mentions: showVisibility,
   });
 
-  const { capture, captureController, voiceActive, now } = useComposerVoice({
-    draftRef,
-    updateContentRef,
-  });
+  const { capture, captureController, voiceActive, now } = voice;
 
   const submit = async () => {
     if (isPending || isUploadingImages || voiceActive) return;
@@ -236,11 +242,11 @@ export function ComposerFocusCanvas({
       <DialogPortal>
         <DialogPrimitive.Backdrop
           data-slot="composer-canvas-backdrop"
-          className="fixed inset-0 isolate z-50 bg-background/80 duration-200 ease-signal supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards"
+          className="fixed inset-0 isolate z-[var(--tone-z-modal)] bg-tone-bg/92 duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:duration-120 data-closed:ease-[var(--tone-ease-exit)] data-closed:fade-out-0 data-closed:fill-mode-forwards motion-reduce:animate-none"
         />
         <DialogPrimitive.Popup
           data-slot="composer-canvas-popup"
-          className="fixed inset-0 isolate z-50 flex flex-col bg-background text-foreground outline-none will-change-transform will-change-opacity duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-open:zoom-in-98 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-98 data-closed:fill-mode-forwards"
+          className="tone-focus fixed inset-0 isolate z-[var(--tone-z-modal)] flex flex-col bg-tone-bg text-tone-ink will-change-transform will-change-opacity duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-open:zoom-in-98 data-closed:animate-out data-closed:duration-120 data-closed:ease-[var(--tone-ease-exit)] data-closed:fade-out-0 data-closed:zoom-out-98 data-closed:fill-mode-forwards motion-reduce:animate-none"
         >
           <form
             className="flex h-full flex-col"
@@ -278,9 +284,8 @@ export function ComposerFocusCanvas({
             />
 
             {/* Main Canvas Area */}
-            {/* biome-ignore lint/a11y/noStaticElementInteractions: Focus editor when clicking blank paper area */}
             <div
-              className="relative mx-auto flex w-full max-w-2xl flex-1 cursor-text flex-col min-h-0 overflow-y-auto px-5 pt-8 pb-5 sm:px-8 sm:pt-14"
+              className="tone-scrollbar relative mx-auto flex w-full max-w-2xl flex-1 cursor-text flex-col min-h-0 overflow-y-auto px-5 pt-8 pb-5 sm:px-8 sm:pt-14"
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
                   event.preventDefault();
@@ -289,7 +294,6 @@ export function ComposerFocusCanvas({
               }}
             >
               {/* TipTap Fullscreen Editor */}
-              {/* biome-ignore lint/a11y/noStaticElementInteractions: Focus editor when clicking blank paper area */}
               <div
                 className="relative flex flex-1 cursor-text flex-col min-h-0"
                 ref={editorBoxRef}
@@ -301,7 +305,9 @@ export function ComposerFocusCanvas({
                 }}
               >
                 <Suspense
-                  fallback={<div className="flex-1 rounded-lg bg-muted/20" />}
+                  fallback={
+                    <div className="flex-1 rounded-[var(--tone-radius-md)] bg-tone-subtle" />
+                  }
                 >
                   <RichComposerEditor
                     ariaLabel={t("composer.ariaLabel")}
@@ -314,6 +320,9 @@ export function ComposerFocusCanvas({
                     onImageFiles={handleInlineImageFiles}
                     onTagTokenChange={tags ? setActiveTagToken : undefined}
                     onWikiLinkTokenChange={setActiveWikiToken}
+                    onMentionTokenChange={
+                      showVisibility ? setActiveMentionToken : undefined
+                    }
                     onSuggestionKeyDown={handleSuggestionKeyDown}
                     onSubmitRequest={() => {
                       if (!isUploadingImages && !voiceActive) void submit();
@@ -321,7 +330,7 @@ export function ComposerFocusCanvas({
                     onTransaction={handleTransaction}
                     placeholder={t("composer.placeholder")}
                     autoFocus={true}
-                    contentClassName="article-editor-content flex-1 outline-none text-base leading-[1.85] py-0"
+                    contentClassName="article-editor-content tone-input-focus flex-1 text-base leading-[1.85] py-0"
                   />
                 </Suspense>
                 {voiceActive && (
@@ -338,6 +347,14 @@ export function ComposerFocusCanvas({
                   activeIndex={suggestionIndex}
                   anchor={suggestionAnchor}
                   onAccept={acceptTagSuggestion}
+                  onHighlight={setSuggestionIndex}
+                />
+                <ComposerMentionSuggestions
+                  visible={showMentionSuggestions}
+                  suggestions={mentionSuggestions}
+                  activeIndex={suggestionIndex}
+                  anchor={suggestionAnchor}
+                  onAccept={acceptMentionSuggestion}
                   onHighlight={setSuggestionIndex}
                 />
                 <ComposerWikiSuggestions
@@ -367,7 +384,7 @@ export function ComposerFocusCanvas({
 
             {/* Bottom bar: the tools and the send control sit on the text
                 column's edges, so the eye never leaves the measure. */}
-            <div className="shrink-0 border-t border-border/50 bg-card/60 pb-[env(safe-area-inset-bottom,0px)]">
+            <div className="shrink-0 border-t border-tone-border bg-tone-surface pb-[env(safe-area-inset-bottom,0px)]">
               <div className="mx-auto flex min-h-12 w-full max-w-2xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
                 <ComposerCanvasToolbar
                   activeFormats={activeFormats}
@@ -382,7 +399,7 @@ export function ComposerFocusCanvas({
                   canSubmit={canSubmit}
                   isPending={isPending}
                   isUploadingImages={isUploadingImages}
-                  showVisibility={Boolean(showVisibility)}
+                  showVisibility={showVisibility}
                   voiceActive={voiceActive}
                   visibility={draft.visibility}
                   onVisibilityChange={(visibility) => {

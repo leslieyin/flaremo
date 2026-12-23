@@ -4,28 +4,27 @@ import {
   CalendarDaysIcon,
   ChevronRightIcon,
   EyeIcon,
-  SparklesIcon,
+  ScanSearchIcon,
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import type { MemoVisibility, Share } from "@/api";
 import { MemoList } from "@/components/memo-list";
 import { PwaUpdatePrompt } from "@/components/pwa-update-prompt";
-import { SpotlightSearch } from "@/components/spotlight-search";
 import { Button } from "@/components/ui/button";
-import { ShortcutsDialog } from "@/components/workspace/shortcuts-dialog";
 import { TaskSearchResults } from "@/components/workspace/task-search-results";
 import { WorkspaceFilterChips } from "@/components/workspace/workspace-filter-chips";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { WorkspaceLayout } from "@/components/workspace/workspace-layout";
+import { useWorkspaceShell } from "@/components/workspace/workspace-shell";
 import { WorkspaceComposer } from "@/components/workspace-composer";
 import { useMemoMutations } from "@/hooks/use-memo-mutations";
 import { useWorkspaceFilters } from "@/hooks/use-workspace-filters";
 import { useWorkspaceQueries } from "@/hooks/use-workspace-queries";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useI18n } from "@/i18n";
-import { focusComposerInput } from "@/lib/composer-focus";
 import { AppRoutes } from "@/router-tree";
 import { indexRoute, registerWorkspaceComponent } from "@/routes/index-route";
+import { cn } from "@/lib/utils";
 
 // Breaks the App ↔ router-tree import cycle: the route tree renders the
 // workspace through this registry instead of importing `@/App`. Module-eval
@@ -58,8 +57,19 @@ export function FlareMoApp() {
   const [showScrollToTop, setShowScrollToTop] = useState(false);
 
   const scrollToTop = useCallback(() => {
-    mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    mainRef.current?.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
   }, []);
+  const {
+    semanticMode,
+    setSpotlightOpen,
+    toggleSemantic: shellToggleSemantic,
+  } = useWorkspaceShell();
   const searchQuery = query.trim();
   const isSearching = Boolean(searchQuery);
 
@@ -76,35 +86,26 @@ export function FlareMoApp() {
     memosQuery,
     reviewRemaining,
     semanticEnabled,
-    semanticMode,
     semanticResultsQuery,
     showOnThisDayBanner,
     stats,
-    taskSearchQuery,
     teamExpired,
     toggleSemantic,
-    vectorUsageQuery,
   } = useWorkspaceQueries({
     activeTag,
     dayFilter,
     isSearching,
+    onToggleSemantic: shellToggleSemantic,
     searchQuery,
+    semanticMode,
     space,
     timeZone,
     untagged,
     view,
   });
 
-  const {
-    displayedMemosRef,
-    focusedMemoId,
-    handleArchiveRef,
-    handlePinRef,
-    setShowShortcutsOpen,
-    setSpotlightOpen,
-    shortcutsOpen,
-    spotlightOpen,
-  } = useWorkspaceShortcuts();
+  const { displayedMemosRef, focusedMemoId, handleArchiveRef, handlePinRef } =
+    useWorkspaceShortcuts();
   const {
     hardDeleteMutation,
     restoreMutation,
@@ -119,10 +120,11 @@ export function FlareMoApp() {
   const { mutate: trashMemo } = trashMutation;
   const { mutate: restoreMemo } = restoreMutation;
   const { mutateAsync: shareMemo } = shareMutation;
+  const { mutate: revokeShare } = revokeShareMutation;
   const { mutateAsync: hardDeleteMemo } = hardDeleteMutation;
   const handleArchive = useCallback(
     (id: string) => {
-      const source = displayedMemos.find(
+      const source = displayedMemosRef.current.find(
         (item) => item.name === id || item.id === id,
       );
       updateMemo({
@@ -130,7 +132,7 @@ export function FlareMoApp() {
         input: { status: source?.state === "archived" ? "normal" : "archived" },
       });
     },
-    [displayedMemos, updateMemo],
+    [displayedMemosRef, updateMemo],
   );
   const handlePin = useCallback(
     (id: string, pinned: boolean) => updateMemo({ id, input: { pinned } }),
@@ -176,17 +178,18 @@ export function FlareMoApp() {
   const hasFilters = Boolean(query.trim() || activeTag || untagged);
 
   // Stable identity: MemoList is memoized, and this callback sits on every
-  // card, so an inline arrow here invalidated every card on each re-render.
+  // card, so closing over the destructured `mutate` function (rather than the
+  // mutation result object, which is fresh each render) preserves React.memo.
   const handleRevokeShare = useCallback(
-    (share: Share) => revokeShareMutation.mutate(share.id),
-    [revokeShareMutation],
+    (share: Share) => revokeShare(share.id),
+    [revokeShare],
   );
 
   return (
     <>
       <WorkspaceLayout
         contentMaxWidth={640}
-        header={(shell) => (
+        renderHeader={(shell) => (
           <WorkspaceHeader
             activeQuery={dayFilter ? "" : query}
             explorer={shell.explorer}
@@ -217,13 +220,13 @@ export function FlareMoApp() {
       >
         <div className="flex flex-col gap-3">
           {teamExpired && (
-            <div className="flex items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-rise">
+            <div className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise">
               <EyeIcon aria-hidden="true" className="size-3.5 shrink-0" />
               {t("space.expiredNotice")}
             </div>
           )}
           {isReader && space === "team" && (
-            <div className="flex items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-rise">
+            <div className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise">
               <EyeIcon aria-hidden="true" className="size-3.5 shrink-0" />
               {t("space.readonlyNotice")}
             </div>
@@ -251,7 +254,7 @@ export function FlareMoApp() {
             />
           )}
           {isSemanticSearch && semanticResultsQuery.data?.degraded ? (
-            <p className="mb-3 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <p className="rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted">
               {t("search.semanticDegraded")}
             </p>
           ) : null}
@@ -260,15 +263,21 @@ export function FlareMoApp() {
           )}
           {showOnThisDayBanner && (
             <Link
-              className="mb-3 flex items-center gap-2.5 rounded-xl border border-brand-300/40 bg-brand-50/50 px-3.5 py-2.5 text-sm text-foreground motion-safe:animate-rise motion-safe:transition-[background-color,border-color] motion-safe:duration-150 hover:bg-brand-50 dark:border-brand-400/25 dark:bg-brand-400/5 dark:hover:bg-brand-400/10"
+              className="tone-focus flex items-center gap-2.5 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface px-3.5 py-2 text-sm text-tone-ink-secondary motion-safe:transition-[background-color,border-color,color] motion-safe:duration-150 hover:border-tone-border-strong hover:bg-tone-hover hover:text-tone-ink"
               data-testid="on-this-day-banner"
               to="/review/daily"
             >
-              <CalendarDaysIcon className="shrink-0 text-brand-500 dark:text-brand-400" />
+              <CalendarDaysIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-tone-ink-muted"
+              />
               <span className="min-w-0 flex-1 truncate">
                 {t("review.onThisDayBanner", { count: reviewRemaining })}
               </span>
-              <ChevronRightIcon className="shrink-0 text-muted-foreground" />
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-tone-ink-faint rtl:-scale-x-100"
+              />
             </Link>
           )}
           {semanticEnabled &&
@@ -279,8 +288,8 @@ export function FlareMoApp() {
             !memosQuery.isLoading &&
             !memosQuery.isFetchingNextPage &&
             !memosQuery.isError && (
-              <div className="mb-3 flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-rise">
-                <SparklesIcon className="size-3.5 shrink-0" />
+              <div className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise">
+                <ScanSearchIcon className="size-3.5 shrink-0" />
                 <span className="min-w-0 flex-1">
                   {t("search.noResultsHint")}
                 </span>
@@ -298,6 +307,7 @@ export function FlareMoApp() {
           <MemoList
             attachmentsByMemo={attachmentsByMemo}
             commentsEnabled={Boolean(sharedTeam)}
+            hasTeam={Boolean(sharedTeam)}
             emptyIcon={view}
             emptyDescription={
               isSemanticSearch
@@ -315,9 +325,7 @@ export function FlareMoApp() {
                 ? semanticResultsQuery.isError
                 : memosQuery.isError
             }
-            hasNextPage={
-              isSemanticSearch ? false : Boolean(memosQuery.hasNextPage)
-            }
+            hasNextPage={!isSemanticSearch && memosQuery.hasNextPage}
             isFetchingNextPage={
               isSemanticSearch ? false : memosQuery.isFetchingNextPage
             }
@@ -359,38 +367,26 @@ export function FlareMoApp() {
                     : t("list.trashEmptyTitle")
             }
           />
-          {showScrollToTop && (
-            <Button
-              aria-label={t("common.scrollToTop")}
-              className="fixed bottom-6 end-6 z-30 size-9 rounded-full border border-border/60 bg-background/85 p-0 text-muted-foreground shadow-sm backdrop-blur-md hover:bg-muted hover:text-foreground active:scale-95 motion-safe:animate-scale-in motion-safe:transition-all sm:end-8"
-              size="icon"
-              title={t("common.scrollToTop")}
-              type="button"
-              variant="outline"
-              onClick={scrollToTop}
-            >
-              <ArrowUpIcon className="size-4" />
-            </Button>
-          )}
+          <Button
+            aria-hidden={!showScrollToTop || undefined}
+            aria-label={t("common.scrollToTop")}
+            className={cn(
+              "tone-glass-floating fixed bottom-6 end-6 z-[var(--tone-z-header)] size-9 rounded-[var(--tone-radius-pill)] border border-tone-border p-0 text-tone-ink-muted hover:text-tone-ink active:scale-95 motion-safe:transition-[opacity,transform,color] sm:end-8",
+              showScrollToTop
+                ? "scale-100 opacity-100 motion-safe:duration-150"
+                : "pointer-events-none scale-95 opacity-0 motion-safe:duration-120",
+            )}
+            size="icon"
+            tabIndex={showScrollToTop ? 0 : -1}
+            title={t("common.scrollToTop")}
+            type="button"
+            variant="outline"
+            onClick={scrollToTop}
+          >
+            <ArrowUpIcon className="size-4" />
+          </Button>
         </div>
       </WorkspaceLayout>
-      <SpotlightSearch
-        open={spotlightOpen}
-        onOpenChange={setSpotlightOpen}
-        query={dayFilter ? "" : query}
-        onQueryChange={setQuery}
-        onNewMemo={focusComposerInput}
-        tasks={taskSearchQuery.data?.tasks ?? []}
-        memos={displayedMemos}
-        semanticMode={semanticMode}
-        onToggleSemantic={semanticEnabled ? toggleSemantic : undefined}
-        semanticPending={vectorUsageQuery.isPending}
-        isSearching={isUpdating}
-      />
-      <ShortcutsDialog
-        open={shortcutsOpen}
-        onOpenChange={setShowShortcutsOpen}
-      />
     </>
   );
 }

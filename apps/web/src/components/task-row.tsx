@@ -73,7 +73,7 @@ export function TaskRow({
       <input
         aria-label={task.title}
         checked={done}
-        className="task-checkbox mt-[3px] shrink-0"
+        className="task-checkbox relative mt-[3px] shrink-0 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5 [@media(pointer:coarse)]:after:content-['']"
         disabled={mutation.isPending}
         type="checkbox"
         onChange={() => {
@@ -87,8 +87,8 @@ export function TaskRow({
         {onEdit ? (
           <button
             className={cn(
-              "text-start text-sm hover:underline hover:decoration-border hover:underline-offset-4",
-              done && "text-muted-foreground line-through",
+              "tone-focus rounded-[var(--tone-radius-sm)] text-start text-sm text-tone-ink hover:underline hover:decoration-tone-border-strong hover:underline-offset-4",
+              done && "text-tone-ink-muted line-through",
             )}
             type="button"
             onClick={() => onEdit(task)}
@@ -98,16 +98,16 @@ export function TaskRow({
         ) : (
           <span
             className={cn(
-              "text-sm",
-              done && "text-muted-foreground line-through",
+              "text-sm text-tone-ink",
+              done && "text-tone-ink-muted line-through",
             )}
           >
             {task.title}
           </span>
         )}
-        <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        <span className="flex flex-wrap items-center gap-x-2 text-xs text-tone-ink-muted">
           {due && due < today && !done && (
-            <span className="text-destructive">
+            <span className="text-[var(--tone-danger-ink)]">
               {t("today.overdueSince", {
                 date: formatScheduleDay(due, locale),
               })}
@@ -116,7 +116,7 @@ export function TaskRow({
           {projectName && <span className="truncate">{projectName}</span>}
           {memoId && (
             <Link
-              className="inline-flex items-center gap-1 hover:text-foreground"
+              className="tone-focus inline-flex items-center gap-1 rounded-[var(--tone-radius-sm)] hover:text-tone-ink"
               params={{ memoId }}
               to="/memo/$memoId"
             >

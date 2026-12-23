@@ -72,6 +72,13 @@ export function UserMenu({
   const label = user
     ? user.name || user.username || user.email
     : t("auth.accountTitle");
+  const triggerAriaLabel = [
+    label,
+    unreadCount > 0 ? `${t("notifications.title")} ${unreadCount}` : null,
+    updateAvailable ? t("pwa.updateAvailable") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const handleSignOut = useSignOut();
 
@@ -81,7 +88,7 @@ export function UserMenu({
         <DropdownMenuTrigger
           render={
             <Button
-              aria-label={label}
+              aria-label={triggerAriaLabel}
               className="relative h-7 max-w-full gap-1.5 px-1.5 sm:max-w-[14rem]"
               size="sm"
               variant="ghost"
@@ -102,19 +109,19 @@ export function UserMenu({
                 <>
                   <span
                     aria-hidden="true"
-                    className="size-4.5 shrink-0 rounded-full bg-muted"
+                    className="size-4.5 shrink-0 rounded-[var(--tone-radius-pill)] bg-tone-subtle"
                   />
                   <span
                     aria-hidden="true"
-                    className="h-4 w-20 rounded bg-muted"
+                    className="h-4 w-20 rounded-[var(--tone-radius-sm)] bg-tone-subtle"
                   />
                 </>
               )}
-              <ChevronDownIcon className="size-3 shrink-0 text-muted-foreground" />
+              <ChevronDownIcon className="size-3 shrink-0 text-tone-ink-muted" />
               {unreadCount > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -end-0.5 size-1.5 rounded-full bg-primary"
+                  className="absolute -top-0.5 -end-0.5 size-1.5 rounded-[var(--tone-radius-pill)] bg-tone-accent"
                 />
               )}
             </Button>
@@ -132,13 +139,13 @@ export function UserMenu({
                     src={user.avatar_url}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-sm text-foreground">
+                    <p className="truncate font-medium text-sm text-tone-ink">
                       {user.name || user.username}
                     </p>
                     {user.email && (
-                      <p className="truncate text-xs text-muted-foreground">
+                      <span className="block truncate text-xs text-tone-ink-muted">
                         {user.email}
-                      </p>
+                      </span>
                     )}
                   </div>
                 </div>
@@ -162,7 +169,7 @@ export function UserMenu({
               <span className="min-w-0 flex-1 truncate">
                 {t("theme.title")}
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-tone-ink-muted">
                 {theme === "light"
                   ? t("theme.light")
                   : theme === "dark"
@@ -196,7 +203,7 @@ export function UserMenu({
               <span className="min-w-0 flex-1 truncate">
                 {t("language.toggle")}
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-tone-ink-muted">
                 {LOCALE_LABELS[locale]}
               </span>
             </DropdownMenuSubTrigger>
@@ -215,7 +222,7 @@ export function UserMenu({
               {t("notifications.title")}
             </span>
             {unreadCount > 0 && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground tabular-nums">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-[var(--tone-radius-pill)] bg-tone-accent px-1.5 font-sans text-xs font-medium text-[var(--tone-ink-on-accent)] tone-tabular">
                 {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             )}
@@ -239,13 +246,16 @@ export function UserMenu({
             <span className="min-w-0 flex-1 truncate">
               {t("update.checkUpdates")}
             </span>
-            <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
+            <span className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-tone-ink-muted">
               {appInfo ? `v${appInfo.version}` : null}
               {updateAvailable && (
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 rounded-full bg-primary"
-                />
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-[var(--tone-radius-pill)] bg-tone-accent"
+                  />
+                  <span className="sr-only">{t("pwa.updateAvailable")}</span>
+                </>
               )}
             </span>
           </DropdownMenuItem>

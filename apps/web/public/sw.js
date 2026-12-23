@@ -58,7 +58,8 @@ self.addEventListener("activate", (event) => {
           Promise.all(
             names
               .filter(
-                (name) => name.startsWith("flaremo-pwa-") && !CACHE_NAMES.has(name),
+                (name) =>
+                  name.startsWith("flaremo-pwa-") && !CACHE_NAMES.has(name),
               )
               .map((name) => caches.delete(name)),
           ),
@@ -121,6 +122,8 @@ function isPrivateAppNavigation(url) {
   const scopePath = scopeUrl.pathname;
   const privateRoutes = [
     `${scopePath}account`,
+    `${scopePath}articles`,
+    `${scopePath}connect`,
     `${scopePath}forgot-password`,
     `${scopePath}login`,
     `${scopePath}memo`,
@@ -224,7 +227,9 @@ function isCacheableStaticResponse(response) {
  * be cached forever as a JS or font file.
  */
 function isAssetContentType(response) {
-  const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+  const contentType = (
+    response.headers.get("content-type") ?? ""
+  ).toLowerCase();
   return (
     contentType.includes("javascript") ||
     contentType.includes("css") ||
@@ -249,7 +254,8 @@ function isCacheableAppShellResponse(response) {
 
   const responseUrl = new URL(response.url || scopeUrl.href);
   return (
-    responseUrl.origin === scopeUrl.origin && isPrivateAppNavigation(responseUrl)
+    responseUrl.origin === scopeUrl.origin &&
+    isPrivateAppNavigation(responseUrl)
   );
 }
 
@@ -289,7 +295,6 @@ function hasNoStoreDirective(response) {
   );
 }
 
-
 // --- Web Push -------------------------------------------------------------
 
 self.addEventListener("push", (event) => {
@@ -320,16 +325,34 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = event.notification.data?.url ?? "/";
+  const targetUrl = new URL(target, self.registration.scope);
   event.waitUntil(
     (async () => {
       const clients = await self.clients.matchAll({
         type: "window",
         includeUncontrolled: true,
       });
+      let fallbackClient = null;
       for (const client of clients) {
-        if (client.url.endsWith(target)) return client.focus();
+        try {
+          const clientUrl = new URL(client.url);
+          if (clientUrl.origin !== targetUrl.origin) continue;
+          if (
+            clientUrl.pathname === targetUrl.pathname &&
+            clientUrl.search === targetUrl.search
+          ) {
+            return client.focus();
+          }
+          fallbackClient ??= client;
+        } catch {
+          // Ignore malformed client URLs.
+        }
       }
-      return self.clients.openWindow(target);
+      if (fallbackClient && typeof fallbackClient.navigate === "function") {
+        await fallbackClient.navigate(targetUrl.href).catch(() => undefined);
+        return fallbackClient.focus();
+      }
+      return self.clients.openWindow(targetUrl.href);
     })(),
   );
 });

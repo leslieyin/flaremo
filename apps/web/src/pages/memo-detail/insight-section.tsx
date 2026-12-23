@@ -1,6 +1,6 @@
 import type { MemoInsightDto } from "@flaremo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SparklesIcon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createMemoInsight, deleteMemoInsight, getMemoInsight } from "@/api";
@@ -74,7 +74,6 @@ export function InsightSection({ memoId }: { memoId: string }) {
     },
   });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: pollRound is the deliberate re-arm trigger for a new 60s window, not a value the timer reads.
   useEffect(() => {
     if (insightId === null) return undefined;
     setTimedOut(false);
@@ -119,59 +118,57 @@ export function InsightSection({ memoId }: { memoId: string }) {
 
   // Failed tasks cannot be reset through the browser (that transition is
   // PAT-only), so a retry drops the failed row and enqueues a fresh task.
+  const [retrying, setRetrying] = useState(false);
   const handleRetry = async () => {
-    const current = insight;
-    if (current) {
-      await deleteMemoInsight(current.id).catch(() => undefined);
-      queryClient.removeQueries({
-        queryKey: queryKeys.insights.detail(current.id),
-      });
+    if (retrying || createMutation.isPending) return;
+    setRetrying(true);
+    try {
+      const current = insight;
+      if (current) {
+        try {
+          await deleteMemoInsight(current.id);
+        } catch (error) {
+          toast.error(errorMessage(error, t("insight.deleteFailed")));
+          return;
+        }
+        queryClient.removeQueries({
+          queryKey: queryKeys.insights.detail(current.id),
+        });
+      }
+      setCreatedInsight(null);
+      setInsightId(null);
+      createMutation.mutate();
+    } finally {
+      setRetrying(false);
     }
-    setCreatedInsight(null);
-    setInsightId(null);
-    createMutation.mutate();
   };
 
   const handleDelete = () => {
     const id = insight?.id;
-    setConfirmingDelete(false);
-    if (id) deleteMutation.mutate(id);
+    if (id && !deleteMutation.isPending) deleteMutation.mutate(id);
   };
 
   return (
     <section
-      className="flex flex-col gap-3 border-t border-border/60 pt-4"
+      className="flex flex-col gap-3 border-t border-tone-border pt-4"
       data-slot="insight-section"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium">
-          <SparklesIcon className="size-3.5 text-brand-600 dark:text-brand-400" />
+        <h2 className="text-sm font-medium text-tone-ink">
           {t("insight.title")}
         </h2>
         {!insight && (
           <Button
             disabled={createMutation.isPending}
+            loading={createMutation.isPending}
             onClick={() => createMutation.mutate()}
             size="sm"
             variant="outline"
           >
-            {createMutation.isPending ? (
-              <Spinner data-icon="inline-start" className="size-3.5" />
-            ) : (
-              <SparklesIcon data-icon="inline-start" />
-            )}
-            {createMutation.isPending
-              ? t("insight.creating")
-              : t("insight.generate")}
+            {t("insight.generate")}
           </Button>
         )}
       </div>
-
-      {!insight && !createMutation.isPending && (
-        <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
-          {t("insight.description")}
-        </p>
-      )}
 
       {createMutation.isError && (
         <Alert variant="destructive">
@@ -181,7 +178,9 @@ export function InsightSection({ memoId }: { memoId: string }) {
 
       {insightQuery.isError && (
         <div className="flex flex-col items-start gap-2">
-          <Alert variant="destructive">{t("insight.loadFailed")}</Alert>
+          <Alert variant="destructive">
+            {errorMessage(insightQuery.error, t("insight.loadFailed"))}
+          </Alert>
           <Button onClick={handleCheckAgain} size="sm" variant="outline">
             {t("insight.checkAgain")}
           </Button>
@@ -190,11 +189,11 @@ export function InsightSection({ memoId }: { memoId: string }) {
 
       {waiting && (
         <div className="flex flex-col gap-1">
-          <p className="flex items-center gap-2 text-sm">
+          <p className="flex items-center gap-2 text-sm text-tone-ink">
             <Spinner className="size-3.5" />
             {t("insight.pending")}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-tone-ink-muted">
             {t("insight.pendingHint")}
           </p>
         </div>
@@ -203,8 +202,10 @@ export function InsightSection({ memoId }: { memoId: string }) {
       {waitingTimedOut && (
         <div className="flex flex-col items-start gap-2">
           <div className="flex flex-col gap-0.5">
-            <p className="text-sm font-medium">{t("insight.timeoutTitle")}</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="text-sm font-medium text-tone-ink">
+              {t("insight.timeoutTitle")}
+            </p>
+            <p className="text-sm leading-relaxed text-tone-ink-muted">
               {t("insight.timeoutDescription")}
             </p>
           </div>
@@ -218,13 +219,14 @@ export function InsightSection({ memoId }: { memoId: string }) {
         <div className="flex flex-col items-start gap-2">
           <Alert variant="destructive">
             <p className="font-medium">{t("insight.failedTitle")}</p>
-            <p className="mt-0.5 text-xs">
+            <p className="mt-0.5 text-sm">
               {insight?.error?.trim() || t("insight.failedFallback")}
             </p>
           </Alert>
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              disabled={createMutation.isPending}
+              disabled={retrying || createMutation.isPending}
+              loading={retrying || createMutation.isPending}
               onClick={() => void handleRetry()}
               size="sm"
               variant="outline"
@@ -232,11 +234,13 @@ export function InsightSection({ memoId }: { memoId: string }) {
               {t("insight.retry")}
             </Button>
             <Button
-              className="text-muted-foreground hover:text-destructive"
+              className="text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
+              disabled={deleteMutation.isPending}
               onClick={() => setConfirmingDelete(true)}
               size="sm"
               variant="ghost"
             >
+              <Trash2Icon data-icon="inline-start" />
               {t("insight.delete")}
             </Button>
           </div>
@@ -245,9 +249,9 @@ export function InsightSection({ memoId }: { memoId: string }) {
 
       {status === "done" && (
         <div className="flex flex-col items-start gap-2">
-          <div className="w-full rounded-lg border border-border/60 bg-muted/30 p-3">
+          <div className="w-full rounded-[var(--tone-radius-md)] bg-tone-subtle p-3">
             {insight?.result === null || insight?.result === undefined ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-tone-ink-muted">
                 {t("insight.emptyResult")}
               </p>
             ) : (
@@ -255,7 +259,8 @@ export function InsightSection({ memoId }: { memoId: string }) {
             )}
           </div>
           <Button
-            className="text-muted-foreground hover:text-destructive"
+            className="text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
+            disabled={deleteMutation.isPending}
             onClick={() => setConfirmingDelete(true)}
             size="sm"
             variant="ghost"
@@ -266,7 +271,12 @@ export function InsightSection({ memoId }: { memoId: string }) {
         </div>
       )}
 
-      <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
+      <AlertDialog
+        open={confirmingDelete}
+        onOpenChange={(next) => {
+          if (!deleteMutation.isPending) setConfirmingDelete(next);
+        }}
+      >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
             <AlertDialogTitle>{t("insight.deleteTitle")}</AlertDialogTitle>
@@ -275,7 +285,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
               {t("common.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
@@ -286,6 +296,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
                 handleDelete();
               }}
             >
+              {deleteMutation.isPending && <Spinner data-icon="inline-start" />}
               {t("insight.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>

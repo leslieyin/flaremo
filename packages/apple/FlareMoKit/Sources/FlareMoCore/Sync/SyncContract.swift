@@ -165,6 +165,25 @@ public struct PushResult: Codable, Sendable {
     public var message: String?
     /// 冲突时服务端返回的最新正文；客户端据它覆盖本地（§4.5 LWW）
     public var serverMemo: RemoteMemo?
+    /// 服务端新建实体返回的标准 ID（例如评论 `POST /comments` 返回的 `memos/<server-uuid>`），
+    /// 用于将本地占位 UUID 原子替换为服务端 ID，避免下次同步产生重复行。
+    public var serverEntityId: String?
+
+    public init(
+        idempotencyKey: String,
+        status: String,
+        version: Int? = nil,
+        message: String? = nil,
+        serverMemo: RemoteMemo? = nil,
+        serverEntityId: String? = nil
+    ) {
+        self.idempotencyKey = idempotencyKey
+        self.status = status
+        self.version = version
+        self.message = message
+        self.serverMemo = serverMemo
+        self.serverEntityId = serverEntityId
+    }
 }
 
 public struct PushResponse: Codable, Sendable {
@@ -183,9 +202,24 @@ public struct InstanceCapabilities: Codable, Sendable, Hashable {
     public var version: String?
     public var capabilities: [String: JSONValue]
 
-    /// 实例是否声明了某个能力。
+    /// 实例是否启用了某个能力：排除 `0` / `false` / 空数组 / 空对象 / 空串 / `null`。
     public func supports(_ name: String) -> Bool {
-        capabilities[name] != nil
+        switch capabilities[name] {
+        case .bool(let flag):
+            return flag
+        case .int(let version):
+            return version > 0
+        case .double(let value):
+            return value > 0
+        case .string(let text):
+            return !text.isEmpty
+        case .array(let items):
+            return !items.isEmpty
+        case .object(let dict):
+            return !dict.isEmpty
+        case .null, .none:
+            return false
+        }
     }
 
     /// 能力版本号（比如 `sync_changes` 的 1）；没有该能力返回 nil。

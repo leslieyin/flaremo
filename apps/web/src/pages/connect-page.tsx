@@ -15,7 +15,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { WorkspaceLayout } from "@/components/workspace/workspace-layout";
 import { WorkspacePageHeader } from "@/components/workspace/workspace-page-header";
 import { type TranslationKey, type TranslationParams, useI18n } from "@/i18n";
@@ -68,7 +67,7 @@ export function ConnectPage({ initialCode }: { initialCode?: string }) {
 
   return (
     <WorkspaceLayout
-      header={({
+      renderHeader={({
         sidebarCollapsed,
         toggleSidebarCollapsed,
         mobileSheetOpen,
@@ -92,9 +91,9 @@ export function ConnectPage({ initialCode }: { initialCode?: string }) {
         {approved ? (
           <ApprovedCard approved={approved} />
         ) : (
-          <Card className="paper motion-safe:animate-rise">
+          <Card className="motion-safe:animate-rise">
             <CardContent className="flex flex-col gap-3">
-              <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
+              <p className="text-sm leading-relaxed text-pretty text-tone-ink-muted">
                 {t("connect.description")}
               </p>
               <form
@@ -105,7 +104,7 @@ export function ConnectPage({ initialCode }: { initialCode?: string }) {
                 }}
               >
                 <label
-                  className="flex flex-col gap-1.5 text-sm font-medium"
+                  className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
                   htmlFor="connect-code"
                 >
                   {t("connect.codeLabel")}
@@ -129,24 +128,17 @@ export function ConnectPage({ initialCode }: { initialCode?: string }) {
                     }}
                   />
                 </label>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-tone-ink-muted">
                   {t("connect.codeHint")}
                 </p>
                 {error && <Alert variant="destructive">{error}</Alert>}
                 <Button
                   className="mt-1 w-full"
-                  disabled={pending}
+                  loading={pending}
                   type="submit"
                   variant="brand"
                 >
-                  {pending ? (
-                    <>
-                      <Spinner data-icon="inline-start" />
-                      {t("connect.submitting")}
-                    </>
-                  ) : (
-                    t("connect.submit")
-                  )}
+                  {t("connect.submit")}
                 </Button>
               </form>
             </CardContent>
@@ -164,12 +156,13 @@ function ApprovedCard({
 }) {
   const { t } = useI18n();
   return (
-    <Card className="paper motion-safe:animate-rise">
+    <Card className="motion-safe:animate-rise">
       <CardHeader>
         <div className="flex items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success/12 text-success-emphasis">
-            <CircleCheckIcon className="size-5" />
-          </div>
+          <CircleCheckIcon
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-[var(--tone-success-ink)]"
+          />
           <div className="flex min-w-0 flex-col gap-1">
             <CardTitle className="text-lg">
               {t("connect.approvedTitle")}
@@ -184,7 +177,7 @@ function ApprovedCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium text-muted-foreground">
+          <p className="text-[13px] font-medium text-tone-ink-secondary">
             {t("connect.grantedScopes")}
           </p>
           <ul className="flex flex-col gap-1.5">
@@ -192,12 +185,12 @@ function ApprovedCard({
               const detail = scopeDetail(scope, t);
               return (
                 <li
-                  className="flex flex-wrap items-baseline gap-x-2 text-sm"
+                  className="flex flex-wrap items-baseline gap-x-2 text-sm text-tone-ink"
                   key={scope}
                 >
                   <span className="font-medium">{scopeLabel(scope, t)}</span>
                   {detail && (
-                    <span className="text-muted-foreground">{detail}</span>
+                    <span className="text-tone-ink-muted">{detail}</span>
                   )}
                 </li>
               );

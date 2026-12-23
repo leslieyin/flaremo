@@ -4,7 +4,6 @@ import {
   getCaptureStatus,
   getCurrentFlareMoUser,
   getMemoStats,
-  getTagHierarchy,
   getTodayReviewSummary,
   getVectorUsage,
   listMemos,
@@ -42,6 +41,9 @@ type WorkspaceQueryFilters = {
   isSearching: boolean;
   /** The query when it is exactly one local day; see dayFilterFromQuery. */
   dayFilter: string | null;
+  /** Optional shell-owned semantic search flag (keeps Spotlight synced across routes). */
+  semanticMode?: boolean;
+  onToggleSemantic?: () => void;
   timeZone: string;
 };
 
@@ -59,9 +61,12 @@ export function useWorkspaceQueries({
   searchQuery,
   isSearching,
   dayFilter,
+  semanticMode: semanticModeProp,
+  onToggleSemantic: onToggleSemanticProp,
   timeZone,
 }: WorkspaceQueryFilters) {
-  const [semanticMode, setSemanticMode] = useState(false);
+  const [localSemanticMode, setLocalSemanticMode] = useState(false);
+  const semanticMode = semanticModeProp ?? localSemanticMode;
 
   const vectorUsageQuery = useQuery({
     queryKey: queryKeys.vectorUsage,
@@ -82,10 +87,10 @@ export function useWorkspaceQueries({
 
   const isSemanticSearch =
     semanticMode && semanticEnabled && isSearching && !dayFilter;
-  const toggleSemantic = useCallback(
-    () => setSemanticMode((value) => !value),
-    [],
-  );
+  const toggleSemantic = useCallback(() => {
+    if (onToggleSemanticProp) onToggleSemanticProp();
+    else setLocalSemanticMode((value) => !value);
+  }, [onToggleSemanticProp]);
   const semanticResultsQuery = useQuery({
     queryKey: queryKeys.semanticSearch.forQuery(space, searchQuery),
     enabled: isSemanticSearch,
@@ -157,11 +162,7 @@ export function useWorkspaceQueries({
       ACTIVITY_WINDOW_DAYS,
     ),
     queryFn: () => getMemoStats(timeZone, space, ACTIVITY_WINDOW_DAYS),
-    retry: false,
-  });
-  const tagHierarchyQuery = useQuery({
-    queryKey: queryKeys.tagHierarchy.forSpace(space),
-    queryFn: () => getTagHierarchy(space),
+    staleTime: 60_000,
     retry: false,
   });
   const currentUserQuery = useQuery({
@@ -255,7 +256,6 @@ export function useWorkspaceQueries({
     semanticResultsQuery,
     showOnThisDayBanner,
     stats,
-    tagHierarchyQuery,
     taskSearchQuery,
     teamExpired,
     toggleSemantic,

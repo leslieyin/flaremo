@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   type CSSProperties,
@@ -19,6 +19,8 @@ import {
   getCurrentFlareMoUser,
   getMemoStats,
   getTagHierarchy,
+  getVectorUsage,
+  type Memo,
   type MemoSpace,
   type MemoStatsResponse,
 } from "@/api";
@@ -28,15 +30,28 @@ import {
   type WorkspaceSidebarContent,
 } from "@/components/workspace/workspace-sidebar";
 import { useDataTransfer } from "@/hooks/use-data-transfer";
-import { useMemoMutations } from "@/hooks/use-memo-mutations";
+import { useTagMutations } from "@/hooks/use-memo-mutations";
+import { dayFilterFromQuery } from "@/lib/calendar-date";
+import { focusComposerInput } from "@/lib/composer-focus";
 import { queryKeys } from "@/lib/query-keys";
+import { useAllTasks } from "@/lib/task-views";
 import { ACTIVITY_WINDOW_DAYS } from "@/lib/time-horizon";
 import { TIMELINE_SEARCH } from "@/lib/timeline-search";
-import { cn } from "@/lib/utils";
+import { cn, stripResourceName } from "@/lib/utils";
 
 const AccountSettingsDialog = lazy(() =>
   import("@/pages/account-page").then((module) => ({
     default: module.AccountSettingsDialog,
+  })),
+);
+const SpotlightSearch = lazy(() =>
+  import("@/components/spotlight-search").then((module) => ({
+    default: module.SpotlightSearch,
+  })),
+);
+const ShortcutsDialog = lazy(() =>
+  import("@/components/workspace/shortcuts-dialog").then((module) => ({
+    default: module.ShortcutsDialog,
   })),
 );
 
@@ -57,7 +72,7 @@ export const DEFAULT_CONTENT_MAX_WIDTH = 640;
 /** Matches Tailwind's `md`: from here up the sidebar is a column, below a drawer. */
 const DESKTOP_QUERY = "(min-width: 768px)";
 /** Show/hide duration; the sidebar, its gutter, the frame and the toggle share it. */
-const SIDEBAR_MOTION_MS = 400;
+const SIDEBAR_MOTION_MS = 220;
 /** Dragging the handle this far in hides the sidebar on release. */
 const COLLAPSE_DRAG_THRESHOLD = 120;
 
@@ -69,8 +84,19 @@ function clampSidebarWidth(width: number) {
 }
 
 function subscribeViewport(onChange: () => void) {
-  window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
+  let frame = 0;
+  const handleResize = () => {
+    if (frame) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      onChange();
+    });
+  };
+  window.addEventListener("resize", handleResize);
+  return () => {
+    window.removeEventListener("resize", handleResize);
+    if (frame) window.cancelAnimationFrame(frame);
+  };
 }
 
 /** The window's width, live; the shell's layout math reads it. */
@@ -103,6 +129,12 @@ type WorkspaceShellValue = {
   toggleSidebarCollapsed: () => void;
   mobileSheetOpen: boolean;
   setMobileSheetOpen: (open: boolean) => void;
+  spotlightOpen: boolean;
+  setSpotlightOpen: (open: boolean) => void;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
+  semanticMode: boolean;
+  toggleSemantic: () => void;
   explorer: WorkspaceSidebarContent;
 };
 
@@ -130,11 +162,13 @@ function useTimelineSearch() {
     select: (state) => {
       if (state.location.pathname !== "/") return null;
       const search = state.location.search as {
+        q?: string;
         space?: MemoSpace;
         tag?: string;
         untagged?: boolean;
       };
       return {
+        q: search.q ?? "",
         space: search.space ?? "all",
         tag: search.tag,
         untagged: Boolean(search.untagged),
@@ -152,9 +186,27 @@ function useTimelineSearch() {
  */
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const timeline = useTimelineSearch();
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
+  const [spotlightOpen, setSpotlightOpenState] = useState(false);
+  const [spotlightMounted, setSpotlightMounted] = useState(false);
+  const [shortcutsOpen, setShortcutsOpenState] = useState(false);
+  const [shortcutsMounted, setShortcutsMounted] = useState(false);
+  const setSpotlightOpen = useCallback((open: boolean) => {
+    if (open) setSpotlightMounted(true);
+    setSpotlightOpenState(open);
+  }, []);
+  const setShortcutsOpen = useCallback((open: boolean) => {
+    if (open) setShortcutsMounted(true);
+    setShortcutsOpenState(open);
+  }, []);
+  const [semanticMode, setSemanticMode] = useState(false);
+  const toggleSemantic = useCallback(
+    () => setSemanticMode((value) => !value),
+    [],
+  );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readCollapsed);
   const [sidebarWidth, setSidebarWidth] = useState(readSidebarWidth);
   const [resizing, setResizing] = useState(false);
@@ -270,6 +322,49 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebarCollapsed]);
 
+  // Global workspace shortcuts (⌘K, /, ?): mounted in the shell so they
+  // work on every workspace route, not just the timeline.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLocaleLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        setSpotlightMounted(true);
+        setSpotlightOpenState((open) => !open);
+        return;
+      }
+      const target = event.target;
+      const element = target instanceof HTMLElement ? target : null;
+      const editable =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        Boolean(element?.isContentEditable);
+      const interactive =
+        element?.closest(
+          'button, a, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="checkbox"], [role="combobox"], [role="slider"], [role="radio"]',
+        ) !== null;
+      const typing = editable || interactive;
+      const modalOpen =
+        document.querySelector(
+          '[role="dialog"][data-open], [role="alertdialog"][data-open], [role="menu"][data-open], [role="listbox"][data-open], [role="combobox"][data-open]',
+        ) !== null;
+      if (event.key === "/" && !typing && !modalOpen) {
+        event.preventDefault();
+        setSpotlightOpen(true);
+        return;
+      }
+      if (event.key === "?" && !typing && !modalOpen) {
+        event.preventDefault();
+        setShortcutsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [setShortcutsOpen, setSpotlightOpen]);
+
   const [timeZone] = useState(
     () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   );
@@ -299,13 +394,47 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     staleTime: 30_000,
     retry: false,
   });
+  const vectorUsageQuery = useQuery({
+    queryKey: queryKeys.vectorUsage,
+    queryFn: () => getVectorUsage(),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  const semanticEnabled = useMemo(() => {
+    const plan = vectorUsageQuery.data?.plan;
+    if (!plan) return false;
+    const limit =
+      plan.user?.limits.semanticSearchQueriesPerMonth ??
+      plan.limits.semanticSearchQueriesPerMonth;
+    return typeof limit === "number" && limit > 0;
+  }, [vectorUsageQuery.data]);
+  const taskSearchQuery = useAllTasks({ enabled: spotlightOpen });
+  const cachedSpotlightMemos = useMemo<Memo[]>(() => {
+    if (!spotlightOpen) return [];
+    const seen = new Set<string>();
+    const merged: Memo[] = [];
+    const entries = queryClient.getQueriesData<{
+      pages?: Array<{ memos?: Memo[] }>;
+    }>({ queryKey: queryKeys.memos.all });
+    for (const [, data] of entries) {
+      for (const page of data?.pages ?? []) {
+        for (const memo of page.memos ?? []) {
+          const key = memo.id || memo.name;
+          if (!key || seen.has(key)) continue;
+          seen.add(key);
+          merged.push(memo);
+        }
+      }
+    }
+    return merged;
+  }, [queryClient, spotlightOpen]);
 
   const {
     deleteTagMutation,
     handleMutationError,
     invalidateWorkspace,
     renameTagMutation,
-  } = useMemoMutations();
+  } = useTagMutations();
   const { handleExport, handleImportFile } = useDataTransfer({
     handleMutationError,
     invalidateWorkspace,
@@ -317,6 +446,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const untagged = timeline?.untagged ?? false;
   const deleteTag = deleteTagMutation.mutate;
   const renameTag = renameTagMutation.mutate;
+  const refetchStats = statsQuery.refetch;
+  const refetchTags = tagHierarchyQuery.refetch;
 
   const explorer: WorkspaceSidebarContent = useMemo(
     () => ({
@@ -335,8 +466,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       onImportFile: handleImportFile,
       onOpenSettings: () => setAccountSettingsOpen(true),
       onRenameTag: (from, to) => renameTag({ from, to }),
-      onRetryStats: () => void statsQuery.refetch(),
-      onRetryTags: () => void tagHierarchyQuery.refetch(),
+      onRetryStats: () => void refetchStats(),
+      onRetryTags: () => void refetchTags(),
       // On the timeline a tag click filters in place; from any other page it
       // jumps to the timeline with the filter applied.
       onTagChange: (tag) => {
@@ -386,31 +517,107 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       space,
       stats,
       statsQuery.isError,
-      statsQuery.refetch,
+      refetchStats,
       tagHierarchyQuery.data?.tags,
       tagHierarchyQuery.isError,
       tagHierarchyQuery.isPending,
-      tagHierarchyQuery.refetch,
+      refetchTags,
       timeZone,
       toggleSidebarCollapsed,
       untagged,
     ],
   );
 
+  const timelineQuery = timeline?.q ?? "";
+  const spotlightQuery = dayFilterFromQuery(timelineQuery) ? "" : timelineQuery;
+  const handleSpotlightQueryChange = useCallback(
+    (next: string) => {
+      if (onTimeline) {
+        void navigate({
+          from: "/",
+          to: "/",
+          replace: true,
+          search: (current) => ({
+            ...current,
+            q: next || undefined,
+            view: next.trim()
+              ? "all"
+              : "view" in current
+                ? current.view
+                : undefined,
+          }),
+        });
+      } else {
+        void navigate({
+          to: "/",
+          search: { ...TIMELINE_SEARCH, q: next || undefined },
+        });
+      }
+    },
+    [navigate, onTimeline],
+  );
+  const handleSpotlightNewMemo = useCallback(() => {
+    if (document.getElementById("flaremo-composer-input")) {
+      focusComposerInput();
+    } else {
+      void navigate({ to: "/", search: { ...TIMELINE_SEARCH, compose: true } });
+    }
+  }, [navigate]);
+  const handleSpotlightSelectMemo = useCallback(
+    (memoId: string) => {
+      void navigate({
+        to: "/memo/$memoId",
+        params: { memoId: stripResourceName(memoId, "memos") },
+      });
+    },
+    [navigate],
+  );
+  const handleSpotlightSelectTask = useCallback(
+    (task: { project_id?: string | null }) => {
+      void navigate({
+        to: "/projects",
+        search: {
+          view: undefined,
+          project: task.project_id
+            ? stripResourceName(task.project_id, "projects")
+            : undefined,
+        },
+      });
+    },
+    [navigate],
+  );
+
   const value = useMemo<WorkspaceShellValue>(
     () => ({
       explorer,
       mobileSheetOpen,
+      semanticMode,
       setMobileSheetOpen,
+      setShortcutsOpen,
+      setSpotlightOpen,
+      shortcutsOpen,
       sidebarCollapsed,
+      spotlightOpen,
+      toggleSemantic,
       toggleSidebarCollapsed,
     }),
-    [explorer, mobileSheetOpen, sidebarCollapsed, toggleSidebarCollapsed],
+    [
+      explorer,
+      mobileSheetOpen,
+      semanticMode,
+      setShortcutsOpen,
+      setSpotlightOpen,
+      shortcutsOpen,
+      sidebarCollapsed,
+      spotlightOpen,
+      toggleSemantic,
+      toggleSidebarCollapsed,
+    ],
   );
 
   return (
     <WorkspaceShellContext.Provider value={value}>
-      <div className="h-svh overflow-hidden bg-background">
+      <div className="h-svh overflow-hidden bg-tone-bg text-tone-ink">
         {/* flomo's frame: [gutter | sidebar | resize handle | 640px column |
             gutter], centered as one group. The group's offset is computed
             from the 640px column on every page, so a wider page (the to-do
@@ -421,7 +628,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           className={cn(
             "flex h-full md:ms-(--frame-offset)",
             animating &&
-              "motion-safe:transition-[margin] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+              "motion-safe:transition-[margin] motion-safe:duration-[220ms] motion-safe:ease-out",
           )}
           data-sidebar-collapsed={sidebarCollapsed || undefined}
           style={
@@ -441,7 +648,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             className={cn(
               "hidden shrink-0 md:block",
               animating &&
-                "motion-safe:transition-[width] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+                "motion-safe:transition-[width] motion-safe:duration-[220ms] motion-safe:ease-out",
             )}
             style={{ width: sidebarCollapsed ? 0 : FRAME_GUTTER }}
           />
@@ -470,6 +677,32 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             />
           )}
         </Suspense>
+        {spotlightMounted && (
+          <Suspense fallback={null}>
+            <SpotlightSearch
+              open={spotlightOpen}
+              onOpenChange={setSpotlightOpen}
+              query={spotlightQuery}
+              onQueryChange={handleSpotlightQueryChange}
+              onNewMemo={handleSpotlightNewMemo}
+              onSelectMemo={handleSpotlightSelectMemo}
+              onSelectTask={handleSpotlightSelectTask}
+              tasks={taskSearchQuery.data?.tasks ?? []}
+              memos={cachedSpotlightMemos}
+              semanticMode={semanticMode}
+              onToggleSemantic={semanticEnabled ? toggleSemantic : undefined}
+              semanticPending={vectorUsageQuery.isPending}
+            />
+          </Suspense>
+        )}
+        {shortcutsMounted && (
+          <Suspense fallback={null}>
+            <ShortcutsDialog
+              open={shortcutsOpen}
+              onOpenChange={setShortcutsOpen}
+            />
+          </Suspense>
+        )}
       </div>
     </WorkspaceShellContext.Provider>
   );

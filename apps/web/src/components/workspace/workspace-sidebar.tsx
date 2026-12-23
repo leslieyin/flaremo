@@ -95,9 +95,9 @@ export function SidebarToggle({
   return (
     <div
       className={cn(
-        "absolute top-3.5 z-30 hidden md:block",
+        "absolute top-3.5 z-[var(--tone-z-header)] hidden md:block",
         animate &&
-          "motion-safe:transition-[inset-inline-start] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+          "motion-safe:transition-[inset-inline-start] motion-safe:duration-[220ms] motion-safe:ease-out",
       )}
       // Expanded: 8px resize handle + the sidebar header's 16px padding +
       // the 28px button to the left of the column. Collapsed: the page
@@ -110,7 +110,7 @@ export function SidebarToggle({
             <Button
               aria-keyshortcuts="Meta+Backslash Control+Backslash"
               aria-label={label}
-              className="text-muted-foreground hover:text-foreground"
+              className="text-tone-ink-muted hover:text-tone-ink"
               data-testid="sidebar-toggle"
               size="icon-sm"
               variant="ghost"
@@ -127,7 +127,7 @@ export function SidebarToggle({
         <TooltipContent>
           {label}
           <kbd
-            className="rounded-sm bg-background/15 px-1 font-sans text-[11px] tracking-wide"
+            className="rounded-[var(--tone-radius-sm)] bg-tone-primary-fg/15 px-1.5 font-mono text-xs"
             data-slot="kbd"
           >
             {sidebarShortcutLabel()}
@@ -146,7 +146,7 @@ export function SidebarToggleSlot({ collapsed }: { collapsed: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="hidden shrink-0 motion-safe:transition-[width] motion-safe:duration-[400ms] motion-safe:ease-in-out md:block"
+      className="hidden shrink-0 motion-safe:transition-[width] motion-safe:duration-[220ms] motion-safe:ease-out md:block"
       style={{ width: collapsed ? TOGGLE_SLOT : 0 }}
     />
   );
@@ -286,14 +286,14 @@ export function WorkspaceSidebar({
         className={cn(
           "hidden h-full shrink-0 justify-end overflow-hidden md:flex",
           animate &&
-            "motion-safe:transition-[width,opacity] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+            "motion-safe:transition-[width,opacity] motion-safe:duration-[220ms] motion-safe:ease-out",
           collapsed && "opacity-0",
         )}
         inert={collapsed}
         style={{ width: collapsed ? 0 : width }}
       >
         <div
-          className="no-scrollbar h-full shrink-0 overflow-y-auto bg-background"
+          className="tone-no-scrollbar no-scrollbar h-full shrink-0 overflow-y-auto bg-tone-bg"
           style={{ width }}
           onScroll={onScroll}
         >
@@ -305,7 +305,7 @@ export function WorkspaceSidebar({
         className={cn(
           "group/resizer relative hidden h-full shrink-0 cursor-col-resize md:block",
           animate &&
-            "motion-safe:transition-[width] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+            "motion-safe:transition-[width] motion-safe:duration-[220ms] motion-safe:ease-out",
           collapsed ? "pointer-events-none w-0" : "w-2",
         )}
         data-testid="sidebar-resizer"
@@ -315,7 +315,7 @@ export function WorkspaceSidebar({
       >
         <span
           className={cn(
-            "absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border opacity-0 motion-safe:transition-opacity motion-safe:duration-150 group-hover/resizer:opacity-100",
+            "absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-tone-border opacity-0 motion-safe:transition-opacity motion-safe:duration-150 group-hover/resizer:opacity-100",
             resizing && "opacity-100",
           )}
         />
@@ -342,7 +342,7 @@ export function WorkspaceMobileSidebar({
         render={
           <Button
             aria-label={t("sidebar.toggle")}
-            className="text-muted-foreground hover:text-foreground md:hidden"
+            className="text-tone-ink-muted hover:text-tone-ink md:hidden"
             size="icon-sm"
             variant="ghost"
           >
@@ -353,7 +353,7 @@ export function WorkspaceMobileSidebar({
       <SheetContent className="w-[300px] overflow-hidden p-0" side="start">
         <SheetTitle className="sr-only">{t("sidebar.title")}</SheetTitle>
         <div
-          className="no-scrollbar h-full overflow-y-auto overscroll-contain"
+          className="tone-no-scrollbar no-scrollbar h-full overflow-y-auto overscroll-contain"
           data-testid="mobile-sidebar-scroll"
         >
           <WorkspaceExplorerPanel

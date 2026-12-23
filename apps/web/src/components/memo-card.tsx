@@ -1,8 +1,10 @@
 import type { Editor } from "@tiptap/react";
 import {
   type Dispatch,
-  memo,
+  lazy,
+  memo as reactMemo,
   type SetStateAction,
+  Suspense,
   useCallback,
   useRef,
   useState,
@@ -13,11 +15,20 @@ import {
   MemoCardBody,
   MemoCommentButton,
 } from "@/components/memo-card/memo-card-body";
-import { MemoCardEditor } from "@/components/memo-card/memo-card-editor";
 import { MemoCardHeader } from "@/components/memo-card/memo-card-header";
 import { useMemoCardActions } from "@/components/memo-card/use-memo-card-actions";
-import { MemoComments } from "@/components/memo-comments";
 import { cn } from "@/lib/utils";
+
+const MemoCardEditor = lazy(() =>
+  import("@/components/memo-card/memo-card-editor").then((module) => ({
+    default: module.MemoCardEditor,
+  })),
+);
+const MemoComments = lazy(() =>
+  import("@/components/memo-comments").then((module) => ({
+    default: module.MemoComments,
+  })),
+);
 
 type MemoCardProps = {
   memo: Memo;
@@ -59,6 +70,8 @@ type MemoCardProps = {
   /** The workspace has a team someone else is in: every live card can be
       commented on in place. */
   commentsEnabled?: boolean;
+  /** Whether the viewer belongs to a shared team (controls visibility picker). */
+  hasTeam?: boolean;
 };
 
 /**
@@ -67,7 +80,7 @@ type MemoCardProps = {
  */
 const openThreads = new Set<string>();
 
-export const MemoCard = memo(function MemoCard({
+export const MemoCard = reactMemo(function MemoCard({
   memo,
   attachments,
   onArchive,
@@ -90,6 +103,7 @@ export const MemoCard = memo(function MemoCard({
   onRequestVisibility,
   onEditingChange,
   commentsEnabled = false,
+  hasTeam,
 }: MemoCardProps) {
   // Expansion is per-card and resets on remount; it outlives an edit
   // round-trip, so it stays above the body/editor switch.
@@ -137,10 +151,7 @@ export const MemoCard = memo(function MemoCard({
       canManage,
       isTrashed,
       memo,
-      onRevokeShare,
-      onShare,
       onUpdate,
-      share,
       setIsEditing: setEditing,
       setIsSaving,
     });
@@ -162,18 +173,20 @@ export const MemoCard = memo(function MemoCard({
     <article
       data-memo-id={memo.id}
       className={cn(
-        "paper group relative flex w-full flex-col gap-2 rounded-xl border border-border/60 bg-card px-4 py-3.5 text-card-foreground shadow-xs [content-visibility:auto] [contain-intrinsic-size:auto_120px] motion-safe:animate-rise motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150 hover:border-border hover:shadow-sm sm:px-5 sm:py-4",
+        "tone-card paper group relative flex w-full flex-col gap-2 rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card px-4 py-3.5 text-tone-ink shadow-[var(--tone-shadow-xs)] [content-visibility:auto] [contain-intrinsic-size:auto_120px] motion-safe:animate-rise motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150 hover:border-tone-border-strong hover:shadow-[var(--tone-shadow-xs)] sm:px-5 sm:py-4",
         // Pinned: a slim inset ember bar (one of the four places the brand
         // gradient is allowed), instead of a thick colored border.
         memo.pinned &&
-          "before:pointer-events-none before:absolute before:inset-y-4 before:start-0 before:w-[3px] before:rounded-e-full before:bg-brand-gradient",
-        isFocused && !isEditing && "border-ring/60 ring-3 ring-ring/20",
-        // Ember 3: a writing surface deepens its edge and lifts its shadow
+          "before:pointer-events-none before:absolute before:inset-y-4 before:start-0 before:w-[3px] before:rounded-e-[var(--tone-radius-pill)] before:bg-brand-gradient",
+        isFocused &&
+          !isEditing &&
+          "border-tone-accent-border shadow-[var(--tone-shadow-focus)]",
+        // Tone 3: a writing surface deepens its edge and lifts its shadow
         // rather than drawing a heavy form-input focus ring.
         isEditing &&
-          "border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] shadow-md",
+          "border-tone-border-strong shadow-[var(--tone-shadow-card)]",
       )}
-      style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }}
+      style={{ animationDelay: `${Math.min(index, 4) * 20}ms` }}
     >
       <MemoCardHeader
         commentAction={
@@ -191,6 +204,7 @@ export const MemoCard = memo(function MemoCard({
         isTrashed={isTrashed}
         canManage={canManage}
         canGovern={canGovern}
+        hasTeam={hasTeam}
         prefetchDetail={prefetchDetail}
         onArchive={onArchive}
         onHardDelete={onHardDelete}
@@ -207,16 +221,18 @@ export const MemoCard = memo(function MemoCard({
         onRequestVisibility={onRequestVisibility}
       />
       {isEditing ? (
-        <MemoCardEditor
-          attachments={attachments}
-          content={draftContent}
-          editorRef={editEditorRef}
-          initialContent={memo.content}
-          isSaving={isSaving}
-          onCancel={stopEditing}
-          onContentChange={setDraftContent}
-          onSave={saveEditing}
-        />
+        <Suspense fallback={<div className="min-h-7" aria-hidden="true" />}>
+          <MemoCardEditor
+            attachments={attachments}
+            content={draftContent}
+            editorRef={editEditorRef}
+            initialContent={memo.content}
+            isSaving={isSaving}
+            onCancel={stopEditing}
+            onContentChange={setDraftContent}
+            onSave={saveEditing}
+          />
+        </Suspense>
       ) : (
         <MemoCardBody
           attachments={attachments}
@@ -231,13 +247,15 @@ export const MemoCard = memo(function MemoCard({
         />
       )}
       {commentsOpen && !isEditing && canOpenThread && (
-        <MemoComments
-          autoFocus={focusReply}
-          canComment
-          memoId={memo.id}
-          mentions={commentsEnabled && memo.visibility !== "private"}
-          variant="inline"
-        />
+        <Suspense fallback={null}>
+          <MemoComments
+            autoFocus={focusReply}
+            canComment
+            memoId={memo.id}
+            mentions={commentsEnabled && memo.visibility !== "private"}
+            variant="inline"
+          />
+        </Suspense>
       )}
     </article>
   );

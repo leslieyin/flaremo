@@ -14,9 +14,9 @@ const messages = {
   "article.draftBadge": "Brouillon",
   "article.publishedBadge": "Publié",
   "article.restoreAction": "Restaurer",
-  "article.deleted": "Article déplacé dans la corbeille.",
-  "article.deleteFailed": "Échec de la suppression",
-  "article.deleteConfirm": "Supprimer cet article ?",
+  "article.deleted": "L'article a été déplacé vers la corbeille.",
+  "article.deleteFailed": "Échec du déplacement vers la corbeille",
+  "article.deleteConfirm": "Déplacer cet article dans la corbeille ?",
   "article.deleteDescription":
     "L'article sera placé dans la corbeille ; vous pourrez le restaurer depuis la liste des articles.",
   "article.restored": "Article restauré.",
@@ -39,10 +39,11 @@ const messages = {
   "article.publishAction": "Publier",
   "article.publishSuccess": "Article publié.",
   "article.publishFailed": "Échec de la publication ; réessayez.",
+  "article.unpublishFailed": "Échec de la dépublication ; réessayez.",
+  "article.publishOptions": "Lien personnalisé et résumé",
   "article.unpublishTitle": "Dépublier l'article",
   "article.unpublishDescription":
     "La dépublication désactive immédiatement le lien public ; les moteurs de recherche recevront une erreur 404 lors du prochain passage.",
-  "article.unpublishAction": "Dépublier",
   "article.unpublishSuccess": "Article dépublié.",
   "article.slugLabel": "Lien personnalisé (optionnel)",
   "article.slugPlaceholder": "Laisser vide pour générer",
@@ -64,21 +65,14 @@ const messages = {
   "article.toolQuote": "Citation",
   "article.toolRule": "Filet horizontal",
   "article.toolTable": "Tableau",
-  "voiceSettings.loadError":
-    "Impossible de charger les réglages vocaux. Actualisez pour réessayer.",
   "voiceSettings.error":
     "L'opération a échoué. Rechargez les réglages et vérifiez les identifiants, le solde et la région.",
-  "voiceSettings.title": "Réglages de reconnaissance vocale",
   "voiceSettings.description":
-    "Service partagé du site, configurable uniquement par le propriétaire de l'instance. Les secrets enregistrés ne sont jamais affichés. Laissez les champs vides pour conserver les identifiants enregistrés.",
-  "voiceSettings.configured": "Identifiants configurés",
-  "voiceSettings.unconfigured": "Non configuré",
+    "Service partagé réservé au propriétaire. Les secrets enregistrés restent masqués ; laissez vide pour conserver la valeur.",
   "voiceSettings.envManaged":
-    "Les identifiants proviennent actuellement des variables d'environnement (FLAREMO_ASR_*). Ce que vous enregistrez ici prendra effet après leur suppression.",
+    "Géré par les variables FLAREMO_ASR_*. Supprimez-les pour appliquer les réglages enregistrés ici.",
   "voiceSettings.plainStore":
-    "Aucune clé de chiffrement (FLAREMO_VOICE_CONFIG_KEY) n'est définie : les identifiants sont stockés en clair dans la base de données (D1 chiffre au repos). Définissez la clé puis réenregistrez pour passer au stockage chiffré.",
-  "voiceSettings.unreadable":
-    "Impossible de déchiffrer les identifiants enregistrés. Restaurez la clé de chiffrement, ou supprimez les identifiants puis ressaisissez-les.",
+    "FLAREMO_VOICE_CONFIG_KEY non définie : identifiants stockés en clair dans D1 (chiffré au repos). Définissez la clé et réenregistrez pour chiffrer.",
   "voiceSettings.saved": "Réglages enregistrés.",
   "voiceSettings.provider": "Fournisseur",
   "voiceSettings.tencent": "Tencent Cloud",
@@ -100,18 +94,13 @@ const messages = {
     "Nom de table de renforcement (facultatif)",
   "voiceSettings.volcCorrectTable": "Nom de table de correction (facultatif)",
   "voiceSettings.enabled": "Activer la saisie vocale",
-  "voiceSettings.save": "Enregistrer les réglages",
   "voiceSettings.testWarning":
     "Les tests de connexion utilisent la configuration active et peuvent générer des frais cloud. Ils ne vérifient pas la qualité de la transcription.",
   "voiceSettings.testSuccess": "Test de connexion réussi.",
   "voiceSettings.test": "Tester la connexion enregistrée",
-  "voiceSettings.confirmDelete":
-    "Supprimer les identifiants et désactiver la saisie vocale ? Ensuite, les variables d'environnement ne prendront pas le relais automatiquement ; il faudra reconfigurer.",
   "voiceSettings.deleted":
     "Identifiants supprimés. La saisie vocale est désactivée.",
   "voiceSettings.delete": "Supprimer les identifiants et désactiver",
-  "voiceSettings.migration":
-    "Saisissez tous les identifiants lors du premier passage aux réglages du site ou d'un changement de fournisseur. Les secrets d'environnement ne sont pas importés automatiquement.",
   "common.search": "Rechercher",
   "search.semanticPlaceholder": "Trouver : décrivez en langage naturel…",
   "search.noResultsHint":
@@ -144,8 +133,8 @@ const messages = {
   "common.restore": "Restaurer",
   "common.undo": "Annuler",
   "common.loading": "Chargement…",
-  "common.import": "Importer",
-  "common.export": "Exporter",
+  "common.import": "Importer des entrées",
+  "common.export": "Exporter des entrées",
   "common.actions": "Actions",
   "common.back": "Retour",
   "common.copy": "Copier le lien",
@@ -247,7 +236,6 @@ const messages = {
   "composer.voiceStop": "Arrêter et insérer",
   "composer.voiceCancel": "Annuler",
   "shortcuts.title": "Raccourcis clavier",
-  "shortcuts.subtitle": "Raccourcis globaux, disponibles partout.",
   "shortcuts.search": "Aller à la recherche",
   "shortcuts.composer": "Aller au composeur de nouvelle note",
   "shortcuts.send": "Envoyer le texte en cours",
@@ -314,17 +302,13 @@ const messages = {
   "explorer.renameTagLabel":
     "Nouveau nom (chemins hiérarchiques pris en charge, ex. travail/projet)",
   "explorer.renameTagPlaceholder": "Saisir le nouveau chemin de tag",
-  "explorer.tagRenameFailed": "Échec du renommage, veuillez réessayer",
   "explorer.tagDeleteConfirm":
     "Supprimer le tag {tag} ? Les #tags des notes concernées seront retirés.",
   "explorer.tagDeleted": "Tag supprimé",
-  "explorer.tagDeleteFailed": "Échec de la suppression, veuillez réessayer",
   "share.unavailable": "Ce partage n'est pas disponible.",
   "share.unavailableDescription":
     "Le lien a peut-être expiré, été révoqué, ou pointe vers une note qui n'est plus publique.",
   "memo.visibilityAndShare": "Visibilité et partage",
-  "memo.visibilityDialogDescription":
-    "Gérez les autorisations d'accès et le lien de partage public.",
   "visibility.privateDescription":
     "Vous seul pouvez afficher et modifier après connexion",
   "visibility.protectedDescription":
@@ -337,13 +321,11 @@ const messages = {
   "share.copyLink": "Copier le lien",
   "share.imageCard": "Créer une carte",
   "share.imageTitle": "Créer une image",
-  "share.imageSubtitle": "Choisissez un modèle et exportez-le en image",
   "share.templateLabel": "Modèle",
   "share.template.plain": "Blanc",
   "share.template.daily": "Citation du jour",
   "share.template.ticket": "Ticket",
   "share.exportImage": "Exporter l'image",
-  "share.exporting": "Export…",
   "share.exportFailed": "Échec de l'export d'image, réessayez",
   "share.imageStats": "{count} notes · {days} jours",
   "share.copyFailed": "Échec de la copie, réessayez",
@@ -363,10 +345,6 @@ const messages = {
   "explorer.hourlyScopeFallback":
     "Le détail horaire n’est pas disponible pour l’espace sélectionné. {count} notes pour cette {period}.",
   "explorer.noRecords": "Aucune note",
-  "explorer.periodNight": "Nuit (00-06)",
-  "explorer.periodMorning": "Matin (06-12)",
-  "explorer.periodAfternoon": "Après-midi (12-18)",
-  "explorer.periodEvening": "Soir (18-24)",
   "explorer.dayBreakdown":
     "{count} notes (matin {q1}, après-midi {q2}, soir {q3}, nuit {q0})",
   "explorer.yearMonthSummary":
@@ -403,15 +381,12 @@ const messages = {
   "detail.noRelations": "Pas encore de liens entrants.",
   "detail.noOutgoing":
     "Pas encore de références — recherchez ci-dessus pour en ajouter.",
-  "detail.relationType.reference": "Référence",
-  "detail.relationType.comment": "Commentaire",
   "detail.related": "Notes liées",
   "detail.relatedViaRelation": "Liées",
   "detail.relationGraph": "Graphe",
   "detail.graphCenter": "Cette note",
   "detail.relatedSharedTags": "Tags communs {tags}",
-  "detail.relatedMemoPlaceholder":
-    "Rechercher le contenu d'une note ou saisir son ID",
+  "detail.relatedMemoPlaceholder": "Rechercher le contenu d'une note à lier",
   "detail.searchingRelations": "Recherche des notes…",
   "detail.noRelationCandidates": "Aucune note trouvée à lier",
   "detail.removeRelation": "Retirer le lien vers « {content} »",
@@ -435,7 +410,6 @@ const messages = {
   "auth.showPassword": "Afficher le mot de passe",
   "auth.hidePassword": "Masquer le mot de passe",
   "auth.signIn": "Se connecter",
-  "auth.signingIn": "Connexion…",
   "auth.confirmingSession": "Connexion réussie, ouverture de votre espace…",
   "auth.sessionNotStored":
     "La connexion a réussi, mais le navigateur n'a pas conservé la session. Vérifiez que les cookies de ce site ne sont pas bloqués, puis réessayez.",
@@ -447,13 +421,10 @@ const messages = {
     "L'initialisation est momentanément indisponible. Réessayez plus tard ou contactez l'administrateur.",
   "auth.recoveryRequired":
     "L'initialisation nécessite une récupération par l'administrateur. Elle est verrouillée pour éviter de créer un second propriétaire.",
-  "auth.oneTimeSetup": "Initialisation unique",
   "auth.setupTitle": "Créer le premier compte de l'espace de travail",
   "auth.setupDescription":
     "Cette page n'est disponible que lorsque l'instance n'est pas initialisée, et se ferme définitivement ensuite.",
   "auth.bootstrapSecret": "Secret d'initialisation",
-  "auth.setupSecretNotice":
-    "Le secret d'initialisation ne sert que pour cette unique initialisation. Obtenez-le par un canal sûr.",
   "auth.displayName": "Nom affiché",
   "auth.email": "E-mail",
   "auth.confirmPassword": "Confirmer le mot de passe",
@@ -461,7 +432,6 @@ const messages = {
     "Le mot de passe doit comporter au moins 8 caractères.",
   "auth.passwordMismatch": "Les deux mots de passe ne correspondent pas.",
   "auth.completeSetup": "Terminer l'initialisation",
-  "auth.settingUp": "Initialisation…",
   "auth.setupFailed":
     "L'initialisation n'a pas abouti. Vérifiez les données ; si elle est partiellement terminée, demandez à un administrateur de la récupérer.",
   "auth.accountTitle": "Compte et accès",
@@ -495,7 +465,7 @@ const messages = {
   "voiceSettings.configure": "Configurer les identifiants",
   "voiceSettings.clearConfig": "Effacer la configuration vocale",
   "voiceSettings.clearConfirm":
-    "Voulez-vous vraiment effacer les identifiants du service vocal ? La transcription sera désactivée.",
+    "Effacer la configuration actuelle des identifiants du service vocal ? La reconnaissance vocale sera désactivée après l'effacement.",
   "admin.integrations.emailConfigure": "Configurer les identifiants email",
   "admin.integrations.googleConfigure": "Configurer les identifiants Google",
   "admin.integrations.githubConfigure": "Configurer les identifiants GitHub",
@@ -509,11 +479,10 @@ const messages = {
   "auth.usernameHandle": "Nom d'utilisateur",
   "account.readerUntil": "Lecteur valable jusqu'au {date}",
   "auth.saveUsername": "Enregistrer le nom d'utilisateur",
-  "auth.saving": "Enregistrement…",
   "auth.usernameUpdateFailed":
     "Impossible de mettre à jour le nom d'utilisateur.",
   "auth.emailOrUsername": "E-mail ou nom d'utilisateur",
-  "auth.emailOrUsernamePlaceholder": "you@example.com ou @username",
+  "auth.emailOrUsernamePlaceholder": "E-mail ou @username",
   "auth.avatar": "Avatar",
   "auth.changeAvatar": "Changer l'avatar",
   "auth.uploadAvatar": "Téléverser une image",
@@ -521,6 +490,7 @@ const messages = {
   "auth.avatarPresets": "Avatars mignons prédéfinis",
   "auth.shufflePresets": "Mélanger",
   "auth.removeAvatar": "Rétablir l'avatar par défaut",
+  "auth.saveAvatar": "Enregistrer l'avatar",
   "auth.avatarUpdateFailed": "Impossible de mettre à jour l'avatar.",
   "auth.nameTitle": "Nom affiché",
   "auth.saveName": "Enregistrer le nom",
@@ -540,7 +510,7 @@ const messages = {
   "push.notConfigured":
     "Les clés de push ne sont pas configurées (FLAREMO_VAPID_PUBLIC_KEY / FLAREMO_VAPID_PRIVATE_KEY requis).",
   "auth.noEmailProviderNote":
-    "Ce déploiement n'a pas de service d'e-mail : mot de passe oublié et vérification par e-mail sont désactivés, la récupération nécessite l'administrateur.",
+    "Aucun service d'e-mail configuré : réinitialisation et vérification désactivées. Contactez un administrateur.",
   "auth.currentPassword": "Mot de passe actuel",
   "auth.newPassword": "Nouveau mot de passe",
   "auth.changePassword": "Changer le mot de passe",
@@ -577,13 +547,10 @@ const messages = {
   "auth.tokenValidation":
     "Saisissez un nom ; laissez la validité vide pour 365 jours, entrez 1 à 365, ou choisissez permanent pour un jeton limité aux notes.",
   "auth.createToken": "Créer le jeton",
-  "auth.creatingToken": "Création…",
   "auth.tokenCreateFailed": "Impossible de créer le jeton.",
   "auth.noTokens":
     "Pas encore de jeton d'accès personnel — créez-en un ci-dessus.",
   "usage.vectorTitle": "Consommation de vecteurs",
-  "usage.vectorUnavailable":
-    "La consommation de vecteurs est indisponible pour l'instant.",
   "usage.model": "Modèle",
   "usage.vectors": "Vecteurs",
   "usage.stored": "Dimensions stockées",
@@ -608,24 +575,24 @@ const messages = {
   "usage.cfR2Ops": "Opérations Class A / B ce mois-ci",
   "usage.cfPartial": "Certaines données sont indisponibles",
   "usage.cfDisclaimer":
-    "Les chiffres proviennent directement de Cloudflare Analytics ; le stockage R2 accuse un retard d environ 24 heures. La facturation finale fait foi sur le Cloudflare Dashboard.",
+    "Données Cloudflare Analytics (R2 différé d'env. 24 h). La facturation suit le Cloudflare Dashboard.",
   "auth.unnamedToken": "Jeton sans nom",
   "auth.active": "Actif",
   "auth.revoked": "Révoqué",
   "auth.expires": "Expire",
   "auth.revokeToken": "Révoquer",
   "auth.revokeTokenConfirm":
-    "Les clients utilisant ce jeton perdent immédiatement l'accès, sans possibilité de restauration. Révoquer « {name} » ?",
+    "Révoquer « {name} » ? Les clients utilisant ce jeton perdront immédiatement l'accès, sans possibilité de rétablissement.",
   "auth.tokenRevokeFailed": "Impossible de révoquer le jeton.",
   "auth.deleteToken": "Supprimer",
   "auth.deleteTokenConfirm":
-    "Le jeton sera définitivement retiré de la liste. Supprimer « {name} » ?",
+    "Supprimer « {name} » ? Ce jeton sera définitivement retiré de la liste.",
   "auth.tokenDeleteFailed": "Impossible de supprimer le jeton.",
   "auth.registerTitle": "Créer un compte FlareMo",
   "auth.registerLink": "Pas encore de compte ? S'inscrire",
   "auth.signUp": "S'inscrire",
   "auth.captchaRequired": "Complétez d'abord le captcha.",
-  "auth.captchaVerifying": "Vérification du captcha…",
+  "auth.captchaVerifyAction": "Vérifier le captcha",
   "auth.captchaFailed": "La vérification du captcha a échoué. Réessayez.",
   "auth.verifyEmailTitle": "Vérifier votre e-mail",
   "auth.verifyEmailSent": "Un e-mail de vérification a été envoyé à",
@@ -639,7 +606,6 @@ const messages = {
   "auth.forgotPasswordDescription":
     "Saisissez votre e-mail de compte et nous vous enverrons un lien de réinitialisation.",
   "auth.forgotPasswordSubmit": "Envoyer le lien",
-  "auth.forgotPasswordSending": "Envoi…",
   "auth.forgotPasswordSent":
     "Si cette adresse est enregistrée, un e-mail de réinitialisation est en route. Le lien expire dans 1 heure — cliquez-le pour choisir un nouveau mot de passe.",
   "auth.forgotPasswordSelfHostHint":
@@ -648,7 +614,6 @@ const messages = {
   "auth.forgotPasswordFailed":
     "Impossible d'envoyer l'e-mail. Réessayez plus tard.",
   "auth.resendVerification": "Renvoyer l'e-mail de vérification",
-  "auth.resendVerificationSending": "Envoi…",
   "auth.resendVerificationSent":
     "E-mail de vérification renvoyé. Consultez votre boîte de réception.",
   "auth.emailChangeVerificationSent":
@@ -665,7 +630,6 @@ const messages = {
     "Nouvel e-mail confirmé. Utilisez-le pour vous connecter désormais.",
   "auth.verifyEmailChangeInvalid":
     "Ce lien est invalide ou a expiré. Relancez le changement depuis votre page de compte.",
-  "auth.registering": "Inscription…",
   "auth.registerFailed":
     "Échec de l'inscription. Vérifiez vos données et réessayez.",
   "auth.registrationClosed":
@@ -680,7 +644,6 @@ const messages = {
   "reset.missingToken":
     "Le jeton de réinitialisation manque. Utilisez le lien complet fourni par votre administrateur.",
   "reset.submit": "Réinitialiser le mot de passe",
-  "reset.submitting": "Réinitialisation…",
   "reset.failed":
     "Échec de la réinitialisation. Le jeton a peut-être expiré ou déjà servi.",
   "reset.success":
@@ -690,7 +653,6 @@ const messages = {
     "Réinitialisez le mot de passe propriétaire avec le secret de récupération défini au déploiement. Remplacez-le ou supprimez-le immédiatement après.",
   "recover.secret": "Secret de récupération",
   "recover.submit": "Récupérer le mot de passe",
-  "recover.submitting": "Récupération…",
   "recover.failed":
     "Échec de la récupération. Vérifiez le secret de récupération et réessayez.",
   "recover.success":
@@ -710,7 +672,6 @@ const messages = {
   "admin.readerRevokeFailed": "Impossible de révoquer le lecteur.",
   "admin.readerRevoked": "Lecteur révoqué.",
   "admin.createUser": "Ajouter un membre",
-  "admin.creatingUser": "Ajout…",
   "admin.deleteUser": "Retirer de l'équipe",
   "admin.deleteConfirm":
     "Ce membre perdra l'accès. Ses contenus privés et ses données personnelles seront supprimés ; les contenus d'équipe et publics seront conservés.",
@@ -758,7 +719,7 @@ const messages = {
   "admin.branding.accentHint":
     "Appliqué instantanément sur tout le site et enregistré automatiquement.",
   "admin.branding.accentHexHint":
-    "Saisissez une valeur hexadécimale à 6 chiffres (ex. #7c3aed).",
+    "Saisissez une valeur hexadécimale à 6 chiffres (ex. #8c857c).",
   "admin.branding.identity": "Logo et nom du produit",
   "admin.branding.accent_flame": "Flamme",
   "admin.branding.accent_ocean": "Océan",
@@ -812,6 +773,10 @@ const messages = {
   "projects.newTask": "Nouvelle tâche",
   "projects.editProject": "Modifier le projet",
   "projects.editTask": "Modifier la tâche",
+  "projects.createProject": "Créer le projet",
+  "projects.saveProject": "Enregistrer le projet",
+  "projects.createTask": "Créer la tâche",
+  "projects.saveTask": "Enregistrer la tâche",
   "projects.allTasks": "Toutes les tâches",
   "projects.allTasksEmptyTitle": "Aucune tâche pour l'instant",
   "projects.allTasksEmptyDescription":
@@ -822,7 +787,7 @@ const messages = {
   "projects.tasksEmptyTitle": "Pas encore de tâches",
   "projects.tasksEmptyDescription": "Créez la première tâche dans ce projet.",
   "projects.archive": "Archiver",
-  "projects.unarchive": "Restaurer",
+  "projects.unarchive": "Désarchiver",
   "projects.advance.start": "Démarrer",
   "projects.advance.complete": "Terminer",
   "projects.advance.reopen": "Rouvrir",
@@ -843,31 +808,24 @@ const messages = {
   "projects.field.notes": "Notes",
   "projects.field.status": "Statut",
   "projects.namePlaceholder": "ex. Refonte du site",
-  "projects.deleteProjectTitle": "Supprimer le projet ?",
-  "projects.deleteProjectDescription":
-    "Le projet et toutes ses tâches seront supprimés. Irréversible.",
-  "projects.deleteTaskTitle": "Supprimer la tâche ?",
-  "projects.deleteTaskDescription":
-    "Cette tâche sera supprimée définitivement.",
   "toast.projectCreated": "Projet créé",
   "toast.projectUpdated": "Projet mis à jour",
   "toast.projectArchived": "Projet archivé",
-  "toast.projectUnarchived": "Projet restauré",
-  "toast.projectDeleted": "Projet supprimé",
+  "toast.projectUnarchived": "Projet désarchivé",
   "toast.projectCreateFailed": "Échec de la création du projet",
   "toast.projectUpdateFailed": "Échec de la mise à jour du projet",
   "toast.projectArchiveFailed": "Échec de l'archivage du projet",
-  "toast.projectDeleteFailed": "Échec de la suppression du projet",
+  "toast.projectDeleteFailed":
+    "Échec du déplacement du projet vers la corbeille",
   "toast.taskCreated": "Tâche créée",
   "toast.taskUpdated": "Tâche mise à jour",
-  "toast.taskDeleted": "Tâche supprimée",
   "toast.taskCreateFailed": "Échec de la création de la tâche",
   "toast.taskUpdateFailed": "Échec de la mise à jour de la tâche",
-  "toast.taskDeleteFailed": "Échec de la suppression de la tâche",
+  "toast.taskDeleteFailed":
+    "Échec du déplacement de la tâche vers la corbeille",
   "update.title": "À jour",
   "update.checkUpdates": "Rechercher des mises à jour",
   "update.availableTitle": "Nouvelle version {version} disponible",
-  "update.badge": "Mise à jour",
   "update.versionLine": "v{current} · publiée le {published}",
   "update.versionLineNoDate": "Actuelle v{current}",
   "update.rangeLine": "v{current} → v{latest} · publiée le {published}",
@@ -879,21 +837,6 @@ const messages = {
     "Le dépôt de mise à jour en un clic n'est pas configuré pour cette instance ; suivez le guide de déploiement pour mettre à jour manuellement.",
   "update.releaseNotes": "Notes de version",
   "update.guide": "Guide de mise à jour",
-  "pwa.installTitle": "Installer l'application de bureau",
-  "pwa.installDescription":
-    "Installez FlareMo sur le bureau ou l'écran d'accueil pour l'ouvrir comme une application native, avec capture hors ligne et synchronisation automatique.",
-  "pwa.installButton": "Installer FlareMo",
-  "pwa.installUnavailable":
-    "Ce navigateur ne permet pas d'installer l'application directement.",
-  "pwa.iosHint":
-    "Dans Safari, touchez Partager puis « Sur l'écran d'accueil » pour l'installer.",
-  "pwa.installedTitle": "Installée comme application",
-  "pwa.installedDescription":
-    "Exécution dans sa propre fenêtre. Les notes hors ligne se synchronisent automatiquement dès le retour du réseau.",
-  "pwa.offlineTitle": "Fonctionne hors ligne",
-  "pwa.offlineDescription":
-    "Continuez d'écrire notes et brouillons sans connexion ; ils seront envoyés dans l'ordre dès le retour du réseau.",
-  "pwa.dismiss": "Ne plus afficher",
   "pwa.updateAvailable": "Une nouvelle version est disponible",
   "pwa.updateDescription":
     "Rechargez la page pour utiliser la dernière version.",
@@ -903,7 +846,7 @@ const messages = {
   "auth.socialSignInHint": "ou continuer avec",
   "admin.integrations.emailTitle": "Service e-mail",
   "admin.integrations.emailDescription":
-    "Configure le canal d'envoi des e-mails transactionnels (vérification, réinitialisation). Resend via HTTP API est pris en charge (sans SMTP) ; les variables d'environnement (FLAREMO_EMAIL_PROVIDER) complètes ont priorité.",
+    "E-mails transactionnels via l'API HTTP Resend (sans SMTP). Les variables FLAREMO_EMAIL_PROVIDER complètes ont priorité.",
   "admin.integrations.emailEnvManaged":
     "Géré par les variables d'environnement ; modification ici désactivée.",
   "admin.integrations.emailConfigured":
@@ -912,8 +855,7 @@ const messages = {
     "Aucun fournisseur e-mail : vérification et réinitialisation indisponibles.",
   "admin.integrations.emailCloudflareNote":
     "Envoi actuellement via le binding EMAIL de Cloudflare (environnement) ; non modifiable ici.",
-  "admin.integrations.emailFrom":
-    "Adresse d'expédition (ex. no-reply@example.com)",
+  "admin.integrations.emailFrom": "Adresse d'expédition",
   "admin.integrations.emailFromName": "Nom de l'expéditeur (facultatif)",
   "admin.integrations.emailApiKey": "Clé API Resend",
   "admin.integrations.saved": "Réglages d'intégration enregistrés.",
@@ -928,26 +870,23 @@ const messages = {
     "Échec de l'enregistrement de la configuration e-mail.",
   "admin.integrations.oauthTitle": "Connexion sociale",
   "admin.integrations.oauthDescription":
-    "Une fois configuré, les boutons apparaissent sur la page de connexion ; l'adresse Google/GitHub vérifiée est fusionnée automatiquement avec le compte du même e-mail. Enregistrez l'URL de rappel dans les réglages OAuth du fournisseur.",
+    "Affiche les boutons sur la page de connexion et fusionne les e-mails Google/GitHub vérifiés dans le compte correspondant. Enregistrez l'URL de rappel chez le fournisseur.",
   "admin.integrations.oauthEnvManaged":
     "Géré par les variables d'environnement (FLAREMO_OAUTH_*) ; non modifiable ici.",
   "admin.integrations.oauthClientId": "ID client",
   "admin.integrations.oauthClientSecret": "Secret client",
   "admin.integrations.oauthCallbackPrefix": "URL de rappel :",
-  "admin.integrations.providerActive": "Actif",
   "admin.integrations.oauthConfirmDelete":
     "Supprime la configuration enregistrée ; les boutons disparaissent de la page de connexion.",
   "admin.integrations.oauthError":
     "Échec de l'enregistrement de la connexion sociale.",
   "admin.plugins.description":
-    "Gérez les contributions des extensions (cartes de partage) : activation, ordre, carte par défaut, options. Les extensions communautaires restent désactivées jusqu'à activation ici.",
+    "Activez, réordonnez et configurez les extensions (cartes de partage, etc.). Les extensions communautaires sont désactivées par défaut.",
   "admin.plugins.plugins": "Extensions installées",
   "admin.plugins.cards": "Cartes de partage",
   "admin.plugins.tierOfficial": "Officiel",
   "admin.plugins.tierCommunity": "Communauté",
   "admin.plugins.cardCount": "{count} cartes",
-  "admin.plugins.kindSandbox": "Bac à sable",
-  "admin.plugins.kindDocument": "Document",
   "admin.plugins.defaultBadge": "Par défaut",
   "admin.plugins.pluginOff": "Extension désactivée",
   "admin.plugins.moveUp": "Monter",
@@ -975,8 +914,6 @@ const messages = {
   "admin.plugins.storeDescription":
     "Parcourez les dépôts et installez des extensions ; une extension installée reste désactivée jusqu'à activation.",
   "admin.plugins.storeEmpty": "Aucune extension installable pour le moment.",
-  "admin.plugins.storeUnavailable":
-    "Dépôts indisponibles, réessayez plus tard.",
   "share.loadingTemplate": "Chargement du modèle…",
   "share.sandboxFrameTitle": "Aperçu de la carte de partage",
   "share.templateUnavailable":
@@ -999,7 +936,6 @@ const messages = {
   "theme.lightDescription": "Style d'interface propre et lumineux",
   "theme.dark": "Sombre",
   "theme.darkDescription": "Confortable pour les yeux dans l'obscurité",
-  "theme.previewDetails": "Raccourcis",
   "theme.shortcutTip": "Appuyez sur D hors des zones de saisie pour basculer",
   "admin.selfBadge": "Vous",
   "admin.expired": "Expiré",
@@ -1024,7 +960,6 @@ const messages = {
   "search.spotlightPlaceholder": "Rechercher des notes, tâches, actions…",
   "search.triggerPlaceholder": "Rechercher…",
   "search.viewInTimeline": "Rechercher « {query} » dans la chronologie",
-  "search.pressEnterHint": "Appuyez sur Entrée pour afficher",
   "search.actionNewMemo": "Nouvelle note",
   "search.actionToggleTheme": "Basculer le mode d'apparence",
   "search.shortcutHintC": "Raccourci C",
@@ -1046,7 +981,6 @@ const messages = {
   "composer.mention": "Mentionner un membre",
   "common.more": "Plus",
   "article.wordCount": "{count} caractères",
-  "review.walkKeyHint": "Les touches ← → marchent aussi",
   "comments.title": "Commentaires",
   "comments.placeholder": "Écrire un commentaire ou une annotation…",
   "comments.empty": "Aucun commentaire",
@@ -1058,7 +992,7 @@ const messages = {
   "comments.replyTo": "Retour à la note",
   "memo.pinned": "Épinglé",
   "projects.group.overdue": "En retard",
-  "projects.group.doneToday": "Terminé aujourd'hui",
+  "projects.group.doneToday": "Terminé",
   "projects.view.today": "Aujourd'hui",
   "projects.view.todayHint": "À faire aujourd'hui ou en retard",
   "projects.view.todayEmptyTitle": "Rien à faire aujourd'hui",
@@ -1111,8 +1045,6 @@ const messages = {
   "projects.pickerLabel": "Choisir un projet",
   "projects.allProjects": "Tous les projets",
   "projects.archivedGroup": "Archivés",
-  "review.todayIntro": "Encore {count} anciennes notes à relire aujourd'hui.",
-  "review.todayIntroEmpty": "Aucune ancienne note à relire aujourd'hui.",
   "review.deckProgress": "{current} / {total}",
   "review.previous": "Précédente",
   "review.next": "Suivante",
@@ -1122,15 +1054,12 @@ const messages = {
     "Vous avez relu {count} anciennes notes. Les notes lues ne reviennent pas avant un mois.",
   "review.readAgain": "Recommencer",
   "review.goWalk": "Faire une promenade",
-  "review.walkIntro":
-    "Partez d'une ancienne note et suivez ses étiquettes et ses liens jusqu'à la suivante.",
   "review.walkBack": "Retour",
   "article.filterAll": "Tout",
   "article.filterEmpty": "Aucun article ici pour l'instant",
   "review.daysAgo": "Il y a {count} jours",
   "review.weeksAgo": "Il y a {count} semaines",
   "review.monthsAgo": "Il y a {count} mois",
-  "review.todayIntroDone": "Les {count} notes du jour sont relues.",
   "review.reply": "Ajouter une pensée",
   "review.archive": "Archiver",
   "review.mute": "Ne plus afficher",
@@ -1147,6 +1076,7 @@ const messages = {
   "review.mutedCount": "{count} notes",
   "review.mutedNone": "Aucune",
   "review.mutedRestore": "Tout rétablir",
+  "review.mutedRestored": "Toutes les notes masquées ont été rétablies",
   "review.doneWeek": "Cette semaine, vous avez écrit {count} nouvelles notes.",
   "review.doneWeekEmpty":
     "Aucune nouvelle note cette semaine. Pourquoi ne pas en écrire une aujourd'hui ?",
@@ -1158,7 +1088,6 @@ const messages = {
   "connect.codePlaceholder": "XXXX-XXXX",
   "connect.codeHint": "8 lettres ou chiffres, sans 0, O, 1 ni I.",
   "connect.submit": "Approuver l'appairage",
-  "connect.submitting": "Approbation…",
   "connect.approvedTitle": "Appairage approuvé",
   "connect.approvedDescription":
     "« {name} » peut désormais accéder à votre FlareMo.",
@@ -1202,10 +1131,7 @@ const messages = {
   "connect.clientType.script": "Script",
   "connect.clientType.manual": "Jeton manuel",
   "insight.title": "Analyse IA",
-  "insight.description":
-    "Laissez un client IA connecté lire cette note et proposer une courte analyse.",
   "insight.generate": "Générer l'analyse",
-  "insight.creating": "Envoi…",
   "insight.pending": "En attente du client IA…",
   "insight.pendingHint": "Généralement en moins d'une minute.",
   "insight.timeoutTitle": "Pas encore de résultat",
@@ -1216,7 +1142,7 @@ const messages = {
   "insight.failedFallback": "Le client IA n'a pas indiqué de raison.",
   "insight.loadFailed": "Impossible de charger l'analyse. Réessayez.",
   "insight.retry": "Réessayer",
-  "insight.delete": "Supprimer",
+  "insight.delete": "Supprimer l'aperçu",
   "insight.deleteTitle": "Supprimer cette analyse ?",
   "insight.deleteDescription": "Cette action est irréversible.",
   "insight.deleted": "Analyse supprimée",
@@ -1230,7 +1156,21 @@ const messages = {
   "detail.hideComparison": "Masquer",
   "detail.revisionIdentical": "Identique au contenu actuel",
   "admin.plugins.uninstallConfirm":
-    "Désinstaller « {name} » ? Son paquet sera supprimé et ses cartes de partage ne seront plus disponibles.",
+    "Désinstaller « {name} » ? Le paquet de plugin installé sera supprimé et les cartes de partage associées ne seront plus disponibles.",
+  "article.toolbarLabel": "Barre d'outils de mise en forme",
+  "article.saveFailedRetry": "Échec de l'enregistrement, réessayer",
+  "editor.unsavedEscHint":
+    "Modifications non enregistrées — appuyez à nouveau sur Échap pour abandonner",
+  "editor.discardChanges": "Abandonner les modifications",
+  "detail.diffLegend": "Ancienne version (−) → Actuelle (+)",
+  "account.dangerZone": "Zone dangereuse",
+  "admin.plugins.toggleCards": "Développer ou réduire les cartes de partage",
+  "account.avatarPreset.bottts": "Robot",
+  "account.avatarPreset.lorelei": "Anime",
+  "account.avatarPreset.thumbs": "Pouce",
+  "account.avatarPreset.adventurer": "Aventurier",
+  "account.avatarPreset.pixelArt": "Pixel art",
+  "account.avatarPreset.notionists": "Croquis minimal",
 } as const satisfies Record<TranslationKey, string>;
 
 export const fr = messages;

@@ -33,7 +33,6 @@ export function MemoSnapshotCard({
   const { t } = useI18n();
   const id = getMemoResourceId(memo);
   const [expanded, setExpanded] = useState(false);
-  const attachments = memo.attachments ?? [];
   // Same reading rules as the timeline card: a long body collapses, and
   // images the text already shows inline stay out of the gallery.
   const isCollapsible = useMemo(
@@ -42,23 +41,23 @@ export function MemoSnapshotCard({
   );
   const collapsed = isCollapsible && !expanded;
   const galleryAttachments = useMemo(
-    () => filterUnreferencedAttachments(attachments, memo.content),
-    [attachments, memo.content],
+    () => filterUnreferencedAttachments(memo.attachments ?? [], memo.content),
+    [memo.attachments, memo.content],
   );
   const resolveImageDimensions = useMemo(
-    () => createImageDimensionResolver(attachments),
-    [attachments],
+    () => createImageDimensionResolver(memo.attachments ?? []),
+    [memo.attachments],
   );
   return (
-    <Card className="motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150 hover:border-border hover:shadow-xs">
+    <Card className="motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150 hover:border-tone-border-strong hover:shadow-[var(--tone-shadow-xs)]">
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <Link
-            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="tone-focus relative inline-flex items-center rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-x-1 [@media(pointer:coarse)]:after:-inset-y-3"
             params={{ memoId: memo.id || id }}
             to="/memo/$memoId"
           >
-            <time>
+            <time className="tone-tabular">
               {formatMemoTime(memo.display_time ?? memo.create_time, locale)}
             </time>
           </Link>
@@ -73,9 +72,11 @@ export function MemoSnapshotCard({
           </div>
           {isCollapsible && (
             <Button
+              aria-expanded={!collapsed}
               className="mt-1.5 -ms-2.5"
               onClick={() => setExpanded((value) => !value)}
               size="sm"
+              type="button"
               variant="ghost"
             >
               {collapsed ? t("reading.expand") : t("reading.collapse")}

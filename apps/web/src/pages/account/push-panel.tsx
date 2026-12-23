@@ -92,7 +92,7 @@ export function PushPanel() {
 
   if (!supported) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="tone-stack flex flex-col gap-5">
         <SettingsSectionGroup>
           <SettingsRow
             icon={BellRingIcon}
@@ -108,8 +108,8 @@ export function PushPanel() {
   }
   if (configQuery.isPending) {
     return (
-      <div className="flex flex-col gap-3 p-4">
-        <Skeleton className="h-12 w-full rounded-xl" />
+      <div className="tone-stack flex flex-col gap-3 p-4">
+        <Skeleton className="h-12 w-full rounded-[var(--tone-radius-lg)]" />
       </div>
     );
   }
@@ -127,25 +127,16 @@ export function PushPanel() {
     subscribeMutation.isPending || unsubscribeMutation.isPending;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup>
         <SettingsRow
           icon={BellRingIcon}
-          label={
-            <div className="flex items-center gap-1.5">
-              <span>{t("push.title")}</span>
-              <InfoTip text={t("push.description")} />
-            </div>
-          }
-          description={
-            !configured
-              ? t("push.notConfigured")
-              : enabled
-                ? t("push.subscribed")
-                : undefined
-          }
+          label={t("push.title")}
+          labelSuffix={<InfoTip text={t("push.description")} />}
+          description={!configured ? t("push.notConfigured") : undefined}
           action={
             <Switch
+              aria-label={t("push.title")}
               checked={enabled}
               disabled={!configured || isPending}
               onCheckedChange={(val) => {

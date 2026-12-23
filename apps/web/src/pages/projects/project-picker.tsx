@@ -34,7 +34,7 @@ function ProjectItem({
       <span
         className={cn(
           "min-w-0 flex-1 truncate",
-          project.status === "archived" && "text-muted-foreground",
+          project.status === "archived" && "text-tone-ink-muted",
         )}
       >
         {project.name}
@@ -43,7 +43,7 @@ function ProjectItem({
         <CheckIcon className="ms-auto" />
       ) : (
         project.task_count_open > 0 && (
-          <span className="ms-auto text-xs text-muted-foreground tabular-nums">
+          <span className="tone-tabular ms-auto text-xs text-tone-ink-muted">
             {project.task_count_open}
           </span>
         )
@@ -77,7 +77,7 @@ export function ProjectPicker({
         render={
           <Button
             aria-label={t("projects.pickerLabel")}
-            className="max-w-full min-w-0 justify-start"
+            className="max-w-full min-w-0 shrink justify-start [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:content-['']"
             size="sm"
             variant="outline"
           >
@@ -89,7 +89,7 @@ export function ProjectPicker({
             <span className="min-w-0 truncate">
               {selected ? selected.name : t("projects.allProjects")}
             </span>
-            <ChevronDownIcon className="text-muted-foreground" />
+            <ChevronDownIcon className="text-tone-ink-muted" />
           </Button>
         }
       />

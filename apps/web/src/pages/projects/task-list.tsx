@@ -34,7 +34,7 @@ export function TaskList({
     if (group) group.tasks.push(task);
     else groups.push({ key, title, tasks: [task] });
   };
-  const sorted = [...tasks].sort(
+  const sorted = tasks.toSorted(
     (a, b) =>
       Number(a.status === "done") - Number(b.status === "done") ||
       (a.due_at ?? "").localeCompare(b.due_at ?? "") ||
@@ -58,16 +58,16 @@ export function TaskList({
             className={
               "px-1 text-xs font-medium " +
               (group.key === "overdue"
-                ? "text-destructive"
-                : "text-muted-foreground")
+                ? "text-[var(--tone-danger-ink)]"
+                : "text-tone-ink-muted")
             }
           >
             {group.title}
-            <span className="ms-1.5 tabular-nums opacity-70">
+            <span className="tone-tabular ms-1.5 font-sans">
               {group.tasks.length}
             </span>
           </h3>
-          <ul className="paper divide-y divide-border/60 rounded-xl border border-border/80 bg-card">
+          <ul className="tone-surface divide-y divide-tone-border rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card">
             {group.tasks.map((task) => (
               <TaskRow
                 key={task.id}

@@ -9,7 +9,6 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
 import { queryKeys } from "@/lib/query-keys";
@@ -210,18 +209,27 @@ export function LoginPage() {
     }
   };
 
-  let submitLabel = t("auth.signIn");
-  if (isSubmitting) {
-    submitLabel = postSignIn
-      ? t("auth.confirmingSession")
-      : t("auth.signingIn");
-  }
+  const submitLabel = postSignIn
+    ? t("auth.confirmingSession")
+    : t("auth.signIn");
 
   return (
     <AuthPageFrame title={t("auth.loginTitle")}>
       {bootstrapQuery.isError && (
         <Alert className="mb-4" variant="destructive">
-          {t("auth.statusUnavailable")}
+          <div className="flex flex-col gap-2">
+            <span>{t("auth.statusUnavailable")}</span>
+            <Button
+              className="w-fit"
+              disabled={bootstrapQuery.isFetching}
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() => void bootstrapQuery.refetch()}
+            >
+              {t("common.retry")}
+            </Button>
+          </div>
         </Alert>
       )}
       {bootstrapQuery.data?.initialized === false &&
@@ -240,7 +248,7 @@ export function LoginPage() {
         }}
       >
         <label
-          className="flex flex-col gap-1.5 text-sm font-medium"
+          className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
           htmlFor="login-account"
         >
           {t("auth.emailOrUsername")}
@@ -259,7 +267,7 @@ export function LoginPage() {
           />
         </label>
         <label
-          className="flex flex-col gap-1.5 text-sm font-medium"
+          className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
           htmlFor="login-password"
         >
           {t("auth.password")}
@@ -276,30 +284,28 @@ export function LoginPage() {
         {formError && <Alert variant="destructive">{formError}</Alert>}
         <Button
           className="mt-1"
-          disabled={isSubmitting}
+          loading={isSubmitting}
           type="submit"
           variant="brand"
         >
           {submitLabel}
         </Button>
         {socialProviders.length > 0 && (
-          <div className="flex flex-col gap-2 border-t pt-3">
-            <p className="text-center text-muted-foreground text-xs">
+          <div className="flex flex-col gap-2 border-t border-tone-border-subtle pt-3">
+            <p className="text-center text-[13px] text-tone-ink-muted">
               {t("auth.socialSignInHint")}
             </p>
             {socialProviders.map((provider) => (
               <Button
                 disabled={socialPending !== null || isSubmitting}
                 key={provider}
+                loading={socialPending === provider}
                 type="button"
                 variant="outline"
                 onClick={() =>
                   void handleSocialSignIn(provider as "google" | "github")
                 }
               >
-                {socialPending === provider && (
-                  <Spinner data-icon="inline-start" />
-                )}
                 {provider === "google"
                   ? t("auth.continueWithGoogle")
                   : t("auth.continueWithGithub")}
@@ -309,7 +315,7 @@ export function LoginPage() {
         )}
         <p className="text-center text-sm">
           <Link
-            className="text-muted-foreground underline-offset-4 hover:underline"
+            className="tone-focus rounded-[var(--tone-radius-sm)] text-tone-ink-muted underline-offset-4 hover:text-tone-ink hover:underline"
             to="/forgot-password"
           >
             {t("auth.forgotPasswordHint")}
@@ -318,7 +324,7 @@ export function LoginPage() {
         {registrationQuery.data?.registration_open && (
           <p className="text-center text-sm">
             <Link
-              className="text-primary underline-offset-4 hover:underline"
+              className="tone-focus rounded-[var(--tone-radius-sm)] text-tone-accent-ink underline-offset-4 hover:underline"
               to="/register"
             >
               {t("auth.registerLink")}

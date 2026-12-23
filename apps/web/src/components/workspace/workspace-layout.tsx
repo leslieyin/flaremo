@@ -43,7 +43,7 @@ export type WorkspaceHeaderRenderProps = {
  * and its content column in the area beside the sidebar at one width.
  */
 export type WorkspaceLayoutProps = {
-  header: (props: WorkspaceHeaderRenderProps) => ReactNode;
+  renderHeader: (props: WorkspaceHeaderRenderProps) => ReactNode;
   children: ReactNode;
   mainRef?: RefObject<HTMLElement | null>;
   onScroll?: (event: UIEvent<HTMLElement>) => void;
@@ -53,7 +53,7 @@ export type WorkspaceLayoutProps = {
 };
 
 export function WorkspaceLayout({
-  header,
+  renderHeader,
   children,
   mainRef,
   onScroll,
@@ -80,7 +80,7 @@ export function WorkspaceLayout({
 
   return (
     <PageWidthContext.Provider value={contentMaxWidth}>
-      {header({
+      {renderHeader({
         sidebarCollapsed,
         toggleSidebarCollapsed,
         mobileSheetOpen,
@@ -93,7 +93,7 @@ export function WorkspaceLayout({
         className={cn(
           // Centered on narrow screens; on desktop the shell centers the
           // frame, and the column starts at the frame's content edge.
-          "mx-auto min-h-0 w-full flex-1 overflow-y-auto px-5 pt-1 pb-8 md:ms-0 lg:px-2.5",
+          "tone-scrollbar mx-auto min-h-0 w-full flex-1 overflow-y-auto px-5 pt-1 pb-8 md:ms-0 lg:px-2.5",
           mainClassName,
         )}
         onScroll={handleScroll}

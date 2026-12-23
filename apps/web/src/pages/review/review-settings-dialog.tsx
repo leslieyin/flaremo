@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   getReviewSettings,
@@ -10,6 +10,16 @@ import {
   updateReviewSettings,
 } from "@/api";
 import { QueryErrorState } from "@/components/query-error-state";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,10 +29,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+
+const EMPTY_TAGS: string[] = [];
 
 /** Node names are already full paths (`写作/方法`). */
 function flattenTags(nodes: TagHierarchyNode[]): string[] {
@@ -56,7 +69,12 @@ export function ReviewSettingsDialog({
     staleTime: 30_000,
     retry: false,
   });
-  const excluded = settingsQuery.data?.excluded_tags ?? [];
+  const excluded = settingsQuery.data?.excluded_tags ?? EMPTY_TAGS;
+  const [confirmRestoreOpen, setConfirmRestoreOpen] = useState(false);
+  const queuedExcludedRef = useRef<string[] | null>(null);
+  const inFlightRef = useRef(false);
+  const excludedRef = useRef<string[]>(excluded);
+  excludedRef.current = excluded;
   const tags = useMemo(() => {
     const all = flattenTags(tagsQuery.data?.tags ?? []);
     // An excluded tag that no longer exists still shows, so it can be removed.
@@ -92,19 +110,42 @@ export function ReviewSettingsDialog({
     },
   });
 
+  // Serialize whole-list tag writes so rapid toggles apply immediately and
+  // never get silently dropped or overwrite one another.
+  const flushTagQueue = () => {
+    if (inFlightRef.current) return;
+    const next = queuedExcludedRef.current;
+    if (!next) return;
+    queuedExcludedRef.current = null;
+    inFlightRef.current = true;
+    void mutation
+      .mutateAsync({ excludedTags: next })
+      .catch(() => {
+        // Error toast and rollback are handled in mutation.onError.
+        queuedExcludedRef.current = null;
+      })
+      .finally(() => {
+        inFlightRef.current = false;
+        if (queuedExcludedRef.current) flushTagQueue();
+      });
+  };
+
   const toggle = (tag: string) => {
-    // Each request sends the whole tag list; a second toggle while the first
-    // is in flight would race its snapshot and could restore the wrong set.
-    if (mutation.isPending) return;
-    const covered = excluded.some(
+    const base = queuedExcludedRef.current ?? excludedRef.current;
+    const covered = base.some(
       (item) => item !== tag && tag.startsWith(`${item}/`),
     );
     if (covered) return;
-    mutation.mutate({
-      excludedTags: excluded.includes(tag)
-        ? excluded.filter((item) => item !== tag)
-        : [...excluded, tag],
-    });
+    const next = base.includes(tag)
+      ? base.filter((item) => item !== tag)
+      : [...base, tag];
+    excludedRef.current = next;
+    queuedExcludedRef.current = next;
+    queryClient.setQueryData<ReviewSettingsResponse>(
+      queryKeys.review.settings,
+      (current) => (current ? { ...current, excluded_tags: next } : current),
+    );
+    flushTagQueue();
   };
 
   const close = (next: boolean) => {
@@ -133,7 +174,7 @@ export function ReviewSettingsDialog({
 
         {hasError ? (
           <QueryErrorState
-            className="min-h-40 py-6 text-muted-foreground"
+            className="min-h-40 py-6 text-tone-ink-muted"
             isRetrying={retrying}
             onRetry={() => {
               if (settingsQuery.isError) void settingsQuery.refetch();
@@ -143,13 +184,13 @@ export function ReviewSettingsDialog({
         ) : (
           <>
             <section className="flex flex-col gap-2.5">
-              <h3 className="text-xs font-medium text-muted-foreground">
+              <h3 className="text-sm font-medium text-tone-ink">
                 {t("review.excludedTagsTitle")}
               </h3>
               {loading ? (
                 <Skeleton className="h-16 w-full" />
               ) : tags.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-tone-ink-muted">
                   {t("review.excludedTagsEmpty")}
                 </p>
               ) : (
@@ -160,36 +201,42 @@ export function ReviewSettingsDialog({
                       !active &&
                       excluded.some((item) => tag.startsWith(`${item}/`));
                     return (
-                      <button
+                      <Button
                         aria-pressed={active || covered}
                         className={cn(
-                          "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/25",
-                          active
-                            ? "border-foreground bg-foreground text-background"
-                            : covered
-                              ? "cursor-default border-border bg-muted text-muted-foreground line-through decoration-muted-foreground/50"
-                              : "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground",
+                          "h-7 rounded-[var(--tone-radius-pill)] px-2.5 text-xs",
+                          active &&
+                            "border-tone-border-strong bg-tone-selected font-medium text-tone-ink shadow-none hover:bg-tone-selected",
+                          covered &&
+                            "border-tone-border bg-tone-subtle text-tone-ink-muted line-through decoration-tone-ink-faint shadow-none hover:bg-tone-subtle",
+                          !active &&
+                            !covered &&
+                            "border-tone-border text-tone-ink-muted hover:text-tone-ink",
                         )}
-                        disabled={covered || mutation.isPending}
+                        disabled={covered}
                         key={tag}
+                        size="sm"
                         type="button"
+                        variant="outline"
                         onClick={() => toggle(tag)}
                       >
                         {active && <CheckIcon className="size-3" />}#{tag}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
               )}
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-tone-ink-muted">
                 {t("review.excludedTagsHint")}
               </p>
             </section>
 
-            <section className="flex items-center justify-between gap-3 border-t border-border/60 pt-4">
+            <section className="flex items-center justify-between gap-3 border-t border-tone-border pt-4">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="text-sm">{t("review.mutedTitle")}</p>
-                <p className="text-xs text-muted-foreground tabular-nums">
+                <p className="text-sm font-medium text-tone-ink">
+                  {t("review.mutedTitle")}
+                </p>
+                <p className="tone-tabular text-sm text-tone-ink-muted">
                   {loading
                     ? "\u00a0"
                     : mutedCount > 0
@@ -201,7 +248,7 @@ export function ReviewSettingsDialog({
                 disabled={loading || mutedCount === 0 || mutation.isPending}
                 size="sm"
                 variant="outline"
-                onClick={() => mutation.mutate({ restoreMuted: true })}
+                onClick={() => setConfirmRestoreOpen(true)}
               >
                 {t("review.mutedRestore")}
               </Button>
@@ -209,6 +256,45 @@ export function ReviewSettingsDialog({
           </>
         )}
       </DialogContent>
+      <AlertDialog
+        open={confirmRestoreOpen}
+        onOpenChange={(next) => {
+          if (!mutation.isPending) setConfirmRestoreOpen(next);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("review.mutedRestore")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("review.mutedTitle")} (
+              {t("review.mutedCount", { count: mutedCount })})
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={mutation.isPending}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={mutation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                mutation.mutate(
+                  { restoreMuted: true },
+                  {
+                    onSuccess: () => {
+                      setConfirmRestoreOpen(false);
+                      toast.success(t("review.mutedRestored"));
+                    },
+                  },
+                );
+              }}
+            >
+              {mutation.isPending && <Spinner data-icon="inline-start" />}
+              {t("review.mutedRestore")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

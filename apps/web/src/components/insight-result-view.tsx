@@ -17,7 +17,7 @@ const MAX_ITEMS = 30;
 export function InsightResultView({ result }: { result: unknown }) {
   if (result === null || result === undefined) return null;
   return (
-    <div className="flex flex-col gap-2 text-sm">
+    <div className="flex flex-col gap-2 text-sm text-tone-ink">
       {renderInsightValue(result, 0)}
     </div>
   );
@@ -25,13 +25,13 @@ export function InsightResultView({ result }: { result: unknown }) {
 
 export function renderInsightValue(value: unknown, depth = 0): ReactNode {
   if (value === null || value === undefined) {
-    return <span className="text-muted-foreground">—</span>;
+    return <span className="text-tone-ink-muted">—</span>;
   }
   if (typeof value === "string") {
     return <span className="break-words whitespace-pre-wrap">{value}</span>;
   }
   if (typeof value === "number" || typeof value === "boolean") {
-    return <span>{String(value)}</span>;
+    return <span className="tone-tabular">{String(value)}</span>;
   }
   if (Array.isArray(value)) {
     if (depth >= MAX_DEPTH) return <JsonFallback value={value} />;
@@ -40,11 +40,10 @@ export function renderInsightValue(value: unknown, depth = 0): ReactNode {
         {value.slice(0, MAX_ITEMS).map((item, index) => (
           // Parallel JSON arrays have no stable identity; position is the only
           // key the executor's output offers.
-          // biome-ignore lint/suspicious/noArrayIndexKey: rendered JSON has no ids
           <li key={index}>{renderInsightValue(item, depth + 1)}</li>
         ))}
         {value.length > MAX_ITEMS && (
-          <li aria-hidden="true" className="text-muted-foreground">
+          <li aria-hidden="true" className="text-tone-ink-muted">
             …
           </li>
         )}
@@ -59,7 +58,7 @@ export function renderInsightValue(value: unknown, depth = 0): ReactNode {
         <dl className="flex flex-col gap-1.5">
           {entries.slice(0, MAX_ITEMS).map(([key, item]) => (
             <div className="flex flex-col gap-0.5" key={key}>
-              <dt className="text-xs font-medium text-muted-foreground">
+              <dt className="text-xs font-medium text-tone-ink-muted">
                 {key.replace(/[_-]+/g, " ")}
               </dt>
               <dd>{renderInsightValue(item, depth + 1)}</dd>
@@ -67,14 +66,20 @@ export function renderInsightValue(value: unknown, depth = 0): ReactNode {
           ))}
         </dl>
         {entries.length > MAX_ITEMS && (
-          <span aria-hidden="true" className="text-xs text-muted-foreground">
+          <span aria-hidden="true" className="text-xs text-tone-ink-muted">
             …
           </span>
         )}
       </div>
     );
   }
-  return <span>{String(value)}</span>;
+  return (
+    <span>
+      {typeof value === "bigint" || typeof value === "symbol"
+        ? value.toString()
+        : "[function]"}
+    </span>
+  );
 }
 
 function JsonFallback({ value }: { value: unknown }) {
@@ -85,7 +90,7 @@ function JsonFallback({ value }: { value: unknown }) {
     text = String(value);
   }
   return (
-    <pre className="max-h-64 overflow-auto rounded-md bg-muted/40 p-2 text-xs break-words whitespace-pre-wrap">
+    <pre className="tone-scrollbar max-h-64 overflow-auto rounded-[var(--tone-radius-sm)] bg-tone-surface p-2 font-mono text-xs text-tone-ink break-words whitespace-pre-wrap">
       {text}
     </pre>
   );

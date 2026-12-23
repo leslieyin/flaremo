@@ -7,16 +7,30 @@ import SwiftUI
 /// 只放**真的能用的东西**：外观、实例连接、同步状态、版本信息。
 /// 没有实现的开关一律不放（仓库规则：前端只展示已接上后端能力的入口）。
 public struct FMSettingsView: View {
-    @State private var appearance: FMAppearancePreference = .system
+    @State private var appearance: FMAppearancePreference
     @State private var instanceInput = ""
     @State private var copied = false
+    @State private var copyResetTask: _Concurrency.Task<Void, Never>?
 
     private let sync: FMSyncCoordinator
     private let onAppearance: (FMAppearancePreference) -> Void
 
-    public init(sync: FMSyncCoordinator, onAppearance: @escaping (FMAppearancePreference) -> Void = { _ in }) {
+    public init(
+        sync: FMSyncCoordinator,
+        initialAppearance: FMAppearancePreference = .system,
+        onAppearance: @escaping (FMAppearancePreference) -> Void = { _ in }
+    ) {
         self.sync = sync
+        _appearance = State(initialValue: initialAppearance)
         self.onAppearance = onAppearance
+    }
+
+    public init(model: FMAppModel) {
+        self.init(
+            sync: model.sync,
+            initialAppearance: model.appearance,
+            onAppearance: { model.appearance = $0 }
+        )
     }
 
     public var body: some View {
@@ -45,9 +59,15 @@ public struct FMSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        #if os(macOS)
         .frame(width: 460, height: 420)
+        #endif
         .background(FMColor.background.color)
         .task { await sync.restoreSession() }
+        .onDisappear {
+            copyResetTask?.cancel()
+            copyResetTask = nil
+        }
     }
 
     // MARK: 实例与同步
@@ -62,7 +82,7 @@ public struct FMSettingsView: View {
             Button("连接") { sync.connect(instanceURL: instanceInput) }
                 .disabled(instanceInput.trimmingCharacters(in: .whitespaces).isEmpty)
             Text("在本机浏览器里打开实例的「连接应用」页，输入配对码即可。")
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(FMColor.mutedForeground.color)
 
         case .requestingCode:
@@ -88,7 +108,7 @@ public struct FMSettingsView: View {
                 Link("打开浏览器确认", destination: verificationURL)
                     .font(.system(size: 12))
                 Text("在浏览器里确认后，这里会自动连上。")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(FMColor.mutedForeground.color)
                 Button("取消") { sync.cancelPairing() }
                     .controlSize(.small)
@@ -153,8 +173,10 @@ public struct FMSettingsView: View {
             UIPasteboard.general.string = text
         #endif
         copied = true
-        _Concurrency.Task {
+        copyResetTask?.cancel()
+        copyResetTask = _Concurrency.Task {
             try? await _Concurrency.Task.sleep(for: .seconds(1.5))
+            guard !_Concurrency.Task.isCancelled else { return }
             copied = false
         }
     }
@@ -175,23 +197,38 @@ public enum FMAppearancePreference: String, CaseIterable, Identifiable, Sendable
         case .dark: "深色"
         }
     }
+
+    public var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
 }
 
-/// App 元信息。
+/// App 元信息（动态读取 Info.plist 版本与 Build 号，脱离 Bundle 时回落基准号）。
 public enum FMAppInfo {
-    public static let version = "0.1.0 (1)"
+    public static var marketingVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.33.0"
+    }
+
+    public static var buildNumber: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    }
+
+    public static var version: String {
+        "\(marketingVersion) (\(buildNumber))"
+    }
 }
 
-/// 时间显示：今天只显示时分，其余显示月日 + 时分。
+/// 时间显示：今天只显示时分，其余显示月日 + 时分（复用缓存 Formatter）。
+@MainActor
 enum FMDateLabel {
     static func string(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_Hans_CN")
         if Calendar.current.isDateInToday(date) {
-            formatter.dateFormat = "HH:mm"
-        } else {
-            formatter.dateFormat = "M月d日 HH:mm"
+            return FMDateFormatterCache.string(from: date, zhFormat: "HH:mm", enFormat: "HH:mm")
         }
-        return formatter.string(from: date)
+        return FMDateFormatterCache.string(from: date, zhFormat: "M月d日 HH:mm", enFormat: "MMM d, HH:mm")
     }
 }

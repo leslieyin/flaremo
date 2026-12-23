@@ -2,7 +2,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArchiveIcon, InboxIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import {
   lazy,
-  memo,
+  memo as reactMemo,
   type RefObject,
   Suspense,
   useCallback,
@@ -13,7 +13,6 @@ import {
   useState,
 } from "react";
 import type { Attachment, Memo, MemoVisibility, Share } from "@/api";
-import { MemoVisibilityDialog } from "@/components/memo-visibility-dialog";
 import { QueryErrorState } from "@/components/query-error-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -42,11 +41,16 @@ import { getMemoResourceId } from "@/lib/memo";
 import { MemoCard } from "./memo-card";
 import { MemoTaskProvider } from "./memo-card/memo-task-context";
 
-// The share-image dialog pulls in html-to-image and the plugin card registry;
-// keep it out of the entry chunk — it only downloads on first open.
+// The share-image and visibility dialogs only open on demand; keep them out
+// of the entry chunk so `/` stays lean.
 const ShareImageDialog = lazy(() =>
   import("@/components/share-image-dialog").then((module) => ({
     default: module.ShareImageDialog,
+  })),
+);
+const MemoVisibilityDialog = lazy(() =>
+  import("@/components/memo-visibility-dialog").then((module) => ({
+    default: module.MemoVisibilityDialog,
   })),
 );
 
@@ -89,6 +93,8 @@ type MemoListProps = {
   emptyTitle?: string;
   /** Live cards open their comment thread in place. */
   commentsEnabled?: boolean;
+  /** Whether the viewer belongs to a shared team (controls visibility picker). */
+  hasTeam?: boolean;
   onClearFilters?: () => void;
   onArchive: (id: string) => void;
   onPin: (id: string, pinned: boolean) => void;
@@ -113,6 +119,7 @@ type VirtualizedCardsProps = {
   commentsEnabled: boolean;
   editingMemoNames: Set<string>;
   focusedMemoId?: string | null;
+  hasTeam?: boolean;
   isUpdating: boolean;
   listRef: RefObject<HTMLDivElement | null>;
   memos: Memo[];
@@ -157,6 +164,7 @@ function VirtualizedCards({
   commentsEnabled,
   editingMemoNames,
   focusedMemoId,
+  hasTeam,
   isUpdating,
   listRef,
   memos,
@@ -195,7 +203,6 @@ function VirtualizedCards({
     });
     return indexes;
   }, [editingMemoNames, memos]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: listRef is a ref (its identity never changes) and `memos.length` is the deliberate re-measure trigger, not a value the effect reads.
   useLayoutEffect(() => {
     const element = listRef.current;
     const parent = element?.closest<HTMLElement>("main") ?? null;
@@ -205,8 +212,8 @@ function VirtualizedCards({
     const measureMargin = () => {
       // Distance from the scroll container's content origin to this list. The
       // timeline renders the composer, chips and the "on this day" banner above
-      // it; re-measuring when siblings resize (e.g. composer expanding) keeps
-      // virtualized hit-testing accurate.
+      // it; re-measuring when preceding siblings resize keeps virtualized
+      // hit-testing accurate without re-triggering on our own height updates.
       const elementRect = element.getBoundingClientRect();
       const parentRect = parent.getBoundingClientRect();
       const next = elementRect.top - parentRect.top + parent.scrollTop;
@@ -214,11 +221,38 @@ function VirtualizedCards({
     };
     measureMargin();
 
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measureMargin);
-    if (element.parentElement) observer.observe(element.parentElement);
-    return () => observer.disconnect();
-  }, [memos.length]);
+    const container = element.parentElement;
+    if (!container) return;
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measureMargin)
+        : null;
+    const observePrecedingSiblings = () => {
+      if (!resizeObserver) return;
+      resizeObserver.disconnect();
+      for (const child of Array.from(container.children)) {
+        if (child === element) break;
+        resizeObserver.observe(child);
+      }
+    };
+    observePrecedingSiblings();
+
+    const mutationObserver =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            observePrecedingSiblings();
+            measureMargin();
+          })
+        : null;
+    mutationObserver?.observe(container, { childList: true });
+
+    return () => {
+      resizeObserver?.disconnect();
+      mutationObserver?.disconnect();
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- listRef is a ref whose identity never changes; sibling DOM changes are tracked via MutationObserver + ResizeObserver.
+  }, []);
 
   const virtualizer = useVirtualizer({
     count: memos.length,
@@ -240,7 +274,7 @@ function VirtualizedCards({
       for (const index of editingIndexes) indexes.add(index);
       return [...indexes]
         .filter((index) => index >= 0 && index < memos.length)
-        .sort((a, b) => a - b);
+        .toSorted((a, b) => a - b);
     },
   });
 
@@ -287,6 +321,7 @@ function VirtualizedCards({
               canManage={memo.can_manage === true}
               canGovern={memo.can_govern === true}
               commentsEnabled={commentsEnabled}
+              hasTeam={hasTeam}
               index={item.index}
               isFocused={focusedMemoId === (memo.id || memo.name)}
               memo={memo}
@@ -315,21 +350,21 @@ function VirtualizedCards({
 
 function MemoCardSkeleton() {
   return (
-    <div className="paper flex flex-col gap-2.5 rounded-xl border border-border/50 bg-card px-4 py-3.5 shadow-xs sm:px-5 sm:py-4">
+    <div className="tone-card paper flex flex-col gap-2.5 rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card px-4 py-3.5 shadow-[var(--tone-shadow-xs)] sm:px-5 sm:py-4">
       <div className="flex items-center justify-between">
-        <Skeleton className="h-3.5 w-20 rounded" />
-        <Skeleton className="size-6 rounded-md" />
+        <Skeleton className="h-3.5 w-20 rounded-[var(--tone-radius-sm)]" />
+        <Skeleton className="size-6 rounded-[var(--tone-radius-sm)]" />
       </div>
       <div className="flex flex-col gap-2 py-0.5">
-        <Skeleton className="h-4 w-full rounded" />
-        <Skeleton className="h-4 w-4/5 rounded" />
-        <Skeleton className="h-4 w-2/5 rounded" />
+        <Skeleton className="h-4 w-full rounded-[var(--tone-radius-sm)]" />
+        <Skeleton className="h-4 w-4/5 rounded-[var(--tone-radius-sm)]" />
+        <Skeleton className="h-4 w-2/5 rounded-[var(--tone-radius-sm)]" />
       </div>
     </div>
   );
 }
 
-export const MemoList = memo(function MemoList({
+export const MemoList = reactMemo(function MemoList({
   isLoading,
   hasError,
   hasNextPage,
@@ -343,6 +378,7 @@ export const MemoList = memo(function MemoList({
   emptyIcon,
   emptyTitle,
   commentsEnabled = false,
+  hasTeam,
   onClearFilters,
   isUpdating = false,
   isRetrying = false,
@@ -382,10 +418,31 @@ export const MemoList = memo(function MemoList({
     [],
   );
 
-  // Singleton dialog states to prevent hundreds of dialog DOM instances in long lists
-  const [deleteTargetMemo, setDeleteTargetMemo] = useState<Memo | null>(null);
-  const [shareImageMemo, setShareImageMemo] = useState<Memo | null>(null);
-  const [visibilityMemo, setVisibilityMemo] = useState<Memo | null>(null);
+  // Singleton dialog states (latched so Base UI exit animations finish cleanly).
+  const [deleteDialog, setDeleteDialog] = useState<{
+    memo: Memo;
+    open: boolean;
+  } | null>(null);
+  const [shareImageDialog, setShareImageDialog] = useState<{
+    memo: Memo;
+    open: boolean;
+  } | null>(null);
+  const [visibilityDialog, setVisibilityDialog] = useState<{
+    memo: Memo;
+    open: boolean;
+  } | null>(null);
+  const openDeleteDialog = useCallback(
+    (memo: Memo) => setDeleteDialog({ memo, open: true }),
+    [],
+  );
+  const openShareImageDialog = useCallback(
+    (memo: Memo) => setShareImageDialog({ memo, open: true }),
+    [],
+  );
+  const openVisibilityDialog = useCallback(
+    (memo: Memo) => setVisibilityDialog({ memo, open: true }),
+    [],
+  );
   const memoIds = useMemo(() => memos.map((memo) => memo.name), [memos]);
 
   useEffect(() => {
@@ -424,7 +481,7 @@ export const MemoList = memo(function MemoList({
   if (hasError && memos.length === 0) {
     return (
       <QueryErrorState
-        className="min-h-64 text-muted-foreground motion-safe:animate-rise"
+        className="min-h-64 text-tone-ink-muted motion-safe:animate-rise"
         isRetrying={isRetrying}
         onRetry={onRetry}
       />
@@ -433,7 +490,7 @@ export const MemoList = memo(function MemoList({
 
   if (memos.length === 0) {
     return (
-      <Empty className="min-h-64 text-muted-foreground motion-safe:animate-rise">
+      <Empty className="min-h-64 text-tone-ink-muted motion-safe:animate-rise">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             {onClearFilters ? (
@@ -468,12 +525,11 @@ export const MemoList = memo(function MemoList({
         {t(isPaginationError ? "list.loadMoreError" : "list.refreshError")}
       </AlertDescription>
       <Button
-        disabled={isRetrying}
+        loading={isRetrying}
         size="sm"
         variant="outline"
         onClick={onRetry}
       >
-        {isRetrying && <Spinner data-icon="inline-start" />}
         {t("common.retry")}
       </Button>
     </Alert>
@@ -494,6 +550,7 @@ export const MemoList = memo(function MemoList({
           commentsEnabled={commentsEnabled}
           editingMemoNames={editingMemoNames}
           focusedMemoId={focusedMemoId}
+          hasTeam={hasTeam}
           isUpdating={isUpdating}
           listRef={listRef}
           memos={memos}
@@ -501,9 +558,9 @@ export const MemoList = memo(function MemoList({
           onEditingChange={handleEditingChange}
           onHardDelete={onHardDelete}
           onPin={onPin}
-          onRequestDelete={setDeleteTargetMemo}
-          onRequestShareImage={setShareImageMemo}
-          onRequestVisibility={setVisibilityMemo}
+          onRequestDelete={openDeleteDialog}
+          onRequestShareImage={openShareImageDialog}
+          onRequestVisibility={openVisibilityDialog}
           onRestore={onRestore}
           onRevokeShare={onRevokeShare}
           onShare={onShare}
@@ -526,14 +583,15 @@ export const MemoList = memo(function MemoList({
               canManage={memo.can_manage === true}
               canGovern={memo.can_govern === true}
               commentsEnabled={commentsEnabled}
+              hasTeam={hasTeam}
               index={index}
               isFocused={focusedMemoId === (memo.id || memo.name)}
               key={memo.name}
               memo={memo}
               onEditingChange={handleEditingChange}
-              onRequestDelete={setDeleteTargetMemo}
-              onRequestShareImage={setShareImageMemo}
-              onRequestVisibility={setVisibilityMemo}
+              onRequestDelete={openDeleteDialog}
+              onRequestShareImage={openShareImageDialog}
+              onRequestVisibility={openVisibilityDialog}
               searchQuery={searchQuery}
               share={sharesByMemo.get(memo.name)}
               onArchive={onArchive}
@@ -558,21 +616,24 @@ export const MemoList = memo(function MemoList({
             aria-hidden="true"
           />
           <Button
-            disabled={isFetchingNextPage}
+            loading={isFetchingNextPage}
             size="sm"
             variant="outline"
             onClick={onLoadMore}
           >
-            {isFetchingNextPage && <Spinner data-icon="inline-start" />}
-            {isFetchingNextPage ? t("common.loading") : t("list.loadMore")}
+            {t("list.loadMore")}
           </Button>
         </div>
       )}
-      {deleteTargetMemo && (
+      {deleteDialog && (
         <AlertDialog
-          open={Boolean(deleteTargetMemo)}
+          open={deleteDialog.open}
           onOpenChange={(open) => {
-            if (!open) setDeleteTargetMemo(null);
+            if (!open) {
+              setDeleteDialog((current) =>
+                current ? { ...current, open: false } : current,
+              );
+            }
           }}
         >
           <AlertDialogContent size="sm">
@@ -585,15 +646,15 @@ export const MemoList = memo(function MemoList({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel variant="ghost">
-                {t("common.cancel")}
-              </AlertDialogCancel>
+              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
                 onClick={() => {
-                  const id = getMemoResourceId(deleteTargetMemo);
+                  const id = getMemoResourceId(deleteDialog.memo);
                   void onHardDelete(id);
-                  setDeleteTargetMemo(null);
+                  setDeleteDialog((current) =>
+                    current ? { ...current, open: false } : current,
+                  );
                 }}
               >
                 {t("memo.deleteForever")}
@@ -602,45 +663,67 @@ export const MemoList = memo(function MemoList({
           </AlertDialogContent>
         </AlertDialog>
       )}
-      {shareImageMemo && (
+      {shareImageDialog && (
         <Suspense fallback={null}>
           <ShareImageDialog
-            memo={shareImageMemo}
-            open={Boolean(shareImageMemo)}
+            memo={shareImageDialog.memo}
+            open={shareImageDialog.open}
             onOpenChange={(open) => {
-              if (!open) setShareImageMemo(null);
+              if (!open) {
+                setShareImageDialog((current) =>
+                  current ? { ...current, open: false } : current,
+                );
+              }
             }}
           />
         </Suspense>
       )}
-      {visibilityMemo && (
-        <MemoVisibilityDialog
-          memo={visibilityMemo}
-          open={Boolean(visibilityMemo)}
-          onOpenChange={(open) => {
-            if (!open) setVisibilityMemo(null);
-          }}
-          onRevokeShare={onRevokeShare}
-          onShare={onShare}
-          onUpdateVisibility={async (visibility) => {
-            const id = getMemoResourceId(visibilityMemo);
-            await onUpdate(id, {
-              content: visibilityMemo.content,
-              visibility,
-            });
-            if (visibility === "public") {
-              // Public provisioning creates the share link in the next step;
-              // keep the dialog open so it can be copied, and reflect the new
-              // visibility in the pressed option.
-              setVisibilityMemo((current) =>
-                current ? { ...current, visibility } : current,
-              );
-            } else {
-              setVisibilityMemo(null);
-            }
-          }}
-          share={sharesByMemo.get(visibilityMemo.name)}
-        />
+      {visibilityDialog && (
+        <Suspense fallback={null}>
+          <MemoVisibilityDialog
+            hasTeam={hasTeam}
+            memo={visibilityDialog.memo}
+            open={visibilityDialog.open}
+            onOpenChange={(open) => {
+              if (!open) {
+                setVisibilityDialog((current) =>
+                  current ? { ...current, open: false } : current,
+                );
+              }
+            }}
+            onRevokeShare={onRevokeShare}
+            onShare={onShare}
+            onUpdateVisibility={async (visibility) => {
+              const target = visibilityDialog.memo;
+              const id = getMemoResourceId(target);
+              await onUpdate(id, {
+                content: target.content,
+                visibility,
+              });
+              if (visibility === "public") {
+                // Public provisioning creates the share link in the next step;
+                // keep the dialog open so it can be copied, and reflect the new
+                // visibility in the pressed option.
+                setVisibilityDialog((current) =>
+                  current
+                    ? { ...current, memo: { ...current.memo, visibility } }
+                    : current,
+                );
+              } else {
+                setVisibilityDialog((current) =>
+                  current
+                    ? {
+                        ...current,
+                        memo: { ...current.memo, visibility },
+                        open: false,
+                      }
+                    : current,
+                );
+              }
+            }}
+            share={sharesByMemo.get(visibilityDialog.memo.name)}
+          />
+        </Suspense>
       )}
     </MemoTaskProvider>
   );

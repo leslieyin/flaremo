@@ -15,8 +15,8 @@ const messages = {
   "article.publishedBadge": "Опубликовано",
   "article.restoreAction": "Восстановить",
   "article.deleted": "Статья перемещена в корзину.",
-  "article.deleteFailed": "Не удалось удалить",
-  "article.deleteConfirm": "Удалить эту статью?",
+  "article.deleteFailed": "Не удалось переместить в корзину",
+  "article.deleteConfirm": "Переместить эту статью в корзину?",
   "article.deleteDescription":
     "Статья переместится в корзину; её можно восстановить из списка статей.",
   "article.restored": "Статья восстановлена.",
@@ -39,10 +39,11 @@ const messages = {
   "article.publishAction": "Опубликовать",
   "article.publishSuccess": "Статья опубликована.",
   "article.publishFailed": "Не удалось опубликовать; попробуйте снова.",
+  "article.unpublishFailed": "Не удалось снять с публикации; попробуйте снова.",
+  "article.publishOptions": "Своя ссылка и описание",
   "article.unpublishTitle": "Отменить публикацию",
   "article.unpublishDescription":
     "После снятия с публикации ссылка перестаёт работать сразу; при следующем обходе поисковики получат 404.",
-  "article.unpublishAction": "Снять с публикации",
   "article.unpublishSuccess": "Публикация отменена.",
   "article.slugLabel": "Свой slug (необязательно)",
   "article.slugPlaceholder": "Оставьте пустым для автогенерации",
@@ -64,21 +65,14 @@ const messages = {
   "article.toolQuote": "Цитата",
   "article.toolRule": "Горизонтальная линия",
   "article.toolTable": "Таблица",
-  "voiceSettings.loadError":
-    "Не удалось загрузить настройки голоса. Обновите страницу и повторите попытку.",
   "voiceSettings.error":
     "Операция не удалась. Перезагрузите настройки и проверьте учётные данные, баланс и регион.",
-  "voiceSettings.title": "Настройки распознавания речи",
   "voiceSettings.description":
-    "Общий сервис сайта, настраиваемый только владельцем инстанса. Сохранённые секреты никогда не отображаются. Оставьте поля пустыми, чтобы сохранить прежние учётные данные.",
-  "voiceSettings.configured": "Учётные данные настроены",
-  "voiceSettings.unconfigured": "Не настроено",
+    "Общий сервис, настраивается только владельцем. Сохранённые ключи скрыты; пустые поля сохраняют прежние значения.",
   "voiceSettings.envManaged":
-    "Сейчас учётные данные берутся из переменных окружения (FLAREMO_ASR_*). Сохранённые здесь настройки вступят в силу после их удаления.",
+    "Сейчас действуют переменные FLAREMO_ASR_*. Удалите их, чтобы вступили в силу эти настройки.",
   "voiceSettings.plainStore":
-    "Ключ шифрования (FLAREMO_VOICE_CONFIG_KEY) не задан, поэтому учётные данные хранятся в базе данных открытым текстом (D1 шифрует данные на диске). Задайте ключ и сохраните ещё раз, чтобы включить шифрование.",
-  "voiceSettings.unreadable":
-    "Не удалось расшифровать сохранённые учётные данные. Восстановите ключ шифрования либо удалите учётные данные и введите их заново.",
+    "FLAREMO_VOICE_CONFIG_KEY не задан — данные хранятся в D1 открыто (шифрование на диске). Задайте ключ и сохраните снова для шифрования.",
   "voiceSettings.saved": "Настройки сохранены.",
   "voiceSettings.provider": "Поставщик",
   "voiceSettings.tencent": "Tencent Cloud",
@@ -99,18 +93,13 @@ const messages = {
   "voiceSettings.volcBoostingTable": "Имя таблицы горячих слов (опционально)",
   "voiceSettings.volcCorrectTable": "Имя таблицы замены слов (опционально)",
   "voiceSettings.enabled": "Включить голосовые заметки",
-  "voiceSettings.save": "Сохранить настройки",
   "voiceSettings.testWarning":
     "Тест подключения использует действующие настройки и может повлечь расходы в облаке. Он не проверяет качество расшифровки.",
   "voiceSettings.testSuccess": "Проверка соединения прошла успешно.",
   "voiceSettings.test": "Проверить сохранённое подключение",
-  "voiceSettings.confirmDelete":
-    "Удалить учётные данные и отключить голосовые заметки? После удаления переменные окружения не подхватятся автоматически; потребуется повторная настройка.",
   "voiceSettings.deleted":
     "Учётные данные удалены. Голосовые заметки отключены.",
   "voiceSettings.delete": "Удалить учётные данные и отключить",
-  "voiceSettings.migration":
-    "При первом переходе на настройки сайта или смене поставщика введите все учётные данные. Секреты из окружения не импортируются автоматически.",
   "common.search": "Поиск",
   "search.semanticPlaceholder": "Найти: опишите обычными словами…",
   "search.noResultsHint":
@@ -142,8 +131,8 @@ const messages = {
   "common.restore": "Восстановить",
   "common.undo": "Отменить",
   "common.loading": "Загрузка…",
-  "common.import": "Импорт",
-  "common.export": "Экспорт",
+  "common.import": "Импортировать записи",
+  "common.export": "Экспортировать записи",
   "common.actions": "Действия",
   "common.back": "Назад",
   "common.copy": "Копировать ссылку",
@@ -245,7 +234,6 @@ const messages = {
   "composer.voiceStop": "Остановить и вставить",
   "composer.voiceCancel": "Отмена",
   "shortcuts.title": "Горячие клавиши",
-  "shortcuts.subtitle": "Глобальные сочетания, доступные везде.",
   "shortcuts.search": "Перейти к поиску",
   "shortcuts.composer": "Перейти к редактору новой заметки",
   "shortcuts.send": "Отправить текущий ввод",
@@ -311,17 +299,13 @@ const messages = {
   "explorer.renameTagLabel":
     "Новое имя (поддерживаются иерархии, напр. работа/проект)",
   "explorer.renameTagPlaceholder": "Введите новый путь тега",
-  "explorer.tagRenameFailed": "Не удалось переименовать, повторите попытку",
   "explorer.tagDeleteConfirm":
     "Удалить тег {tag}? Из связанных заметок будет удалён #тег.",
   "explorer.tagDeleted": "Тег удалён",
-  "explorer.tagDeleteFailed": "Не удалось удалить, повторите попытку",
   "share.unavailable": "Эта публикация недоступна.",
   "share.unavailableDescription":
     "Ссылка могла истечь, быть отозванной или указывать на заметку, которая больше не публична.",
   "memo.visibilityAndShare": "Видимость и доступ",
-  "memo.visibilityDialogDescription":
-    "Управление доступом к записи и публичной ссылкой.",
   "visibility.privateDescription": "Доступно только вам после входа в систему",
   "visibility.protectedDescription": "Доступно участникам этого пространства",
   "visibility.publicDescription": "Доступно любому пользователю по ссылке",
@@ -331,13 +315,11 @@ const messages = {
   "share.copyLink": "Скопировать ссылку",
   "share.imageCard": "Создать карточку",
   "share.imageTitle": "Сделать картинку",
-  "share.imageSubtitle": "Выберите шаблон и сохраните как изображение",
   "share.templateLabel": "Шаблон",
   "share.template.plain": "Простой",
   "share.template.daily": "Ежедневник",
   "share.template.ticket": "Билет",
   "share.exportImage": "Сохранить изображение",
-  "share.exporting": "Сохранение…",
   "share.exportFailed": "Не удалось сохранить изображение, попробуйте снова",
   "share.imageStats": "{count} записей · {days} дней",
   "share.copyFailed": "Не удалось скопировать, попробуйте снова",
@@ -357,10 +339,6 @@ const messages = {
   "explorer.hourlyScopeFallback":
     "Для выбранного пространства недоступна разбивка по часам. Записей за этот {period}: {count}.",
   "explorer.noRecords": "Нет заметок",
-  "explorer.periodNight": "Ночь (00-06)",
-  "explorer.periodMorning": "Утро (06-12)",
-  "explorer.periodAfternoon": "День (12-18)",
-  "explorer.periodEvening": "Вечер (18-24)",
   "explorer.dayBreakdown":
     "{count} заметок (утром {q1}, днём {q2}, вечером {q3}, ночью {q0})",
   "explorer.yearMonthSummary":
@@ -397,14 +375,12 @@ const messages = {
   "detail.noRelations": "Обратных ссылок пока нет.",
   "detail.noOutgoing":
     "Ссылок пока нет — найдите заметку выше, чтобы добавить.",
-  "detail.relationType.reference": "Ссылка",
-  "detail.relationType.comment": "Комментарий",
   "detail.related": "Связанные заметки",
   "detail.relatedViaRelation": "Прямая связь",
   "detail.relationGraph": "Граф",
   "detail.graphCenter": "Эта заметка",
   "detail.relatedSharedTags": "Общие теги {tags}",
-  "detail.relatedMemoPlaceholder": "Поиск по содержимому заметок или ввод ID",
+  "detail.relatedMemoPlaceholder": "Поиск по содержимому заметки для связи",
   "detail.searchingRelations": "Ищем заметки…",
   "detail.noRelationCandidates": "Заметок для связи не нашлось",
   "detail.removeRelation": "Убрать связь с «{content}»",
@@ -428,7 +404,6 @@ const messages = {
   "auth.showPassword": "Показать пароль",
   "auth.hidePassword": "Скрыть пароль",
   "auth.signIn": "Войти",
-  "auth.signingIn": "Вход…",
   "auth.confirmingSession": "Вы вошли, открываем ваше рабочее пространство…",
   "auth.sessionNotStored":
     "Вход выполнен, но браузер не сохранил сессию. Проверьте, не заблокированы ли файлы cookie этого сайта, и повторите попытку.",
@@ -440,20 +415,16 @@ const messages = {
     "Инициализация сейчас недоступна. Попробуйте позже или обратитесь к администратору.",
   "auth.recoveryRequired":
     "Инициализация требует восстановления администратором. Она заблокирована, чтобы не создать второго владельца.",
-  "auth.oneTimeSetup": "Разовая инициализация",
   "auth.setupTitle": "Создать первый аккаунт рабочего пространства",
   "auth.setupDescription":
     "Эта страница доступна только пока экземпляр не инициализирован, и после завершения закрывается навсегда.",
   "auth.bootstrapSecret": "Секрет инициализации",
-  "auth.setupSecretNotice":
-    "Секрет инициализации используется только для этой разовой инициализации. Получите его по безопасному каналу.",
   "auth.displayName": "Отображаемое имя",
   "auth.email": "Эл. почта",
   "auth.confirmPassword": "Подтвердите пароль",
   "auth.passwordLength": "Пароль должен содержать не менее 8 символов.",
   "auth.passwordMismatch": "Пароли не совпадают.",
   "auth.completeSetup": "Завершить инициализацию",
-  "auth.settingUp": "Инициализация…",
   "auth.setupFailed":
     "Инициализация не завершилась. Проверьте введённые данные; если она выполнена частично, попросите администратора восстановить её.",
   "auth.accountTitle": "Аккаунт и доступ",
@@ -487,7 +458,7 @@ const messages = {
   "voiceSettings.configure": "Настроить учетные данные",
   "voiceSettings.clearConfig": "Очистить настройки голоса",
   "voiceSettings.clearConfirm":
-    "Вы уверены, что хотите удалить настройки голосового сервиса? Преобразование речи в текст будет отключено.",
+    "Очистить текущие учётные данные голосового сервиса? После очистки преобразование речи в текст будет отключено.",
   "admin.integrations.emailConfigure": "Настроить учетные данные почты",
   "admin.integrations.googleConfigure": "Настроить учетные данные Google",
   "admin.integrations.githubConfigure": "Настроить учетные данные GitHub",
@@ -501,10 +472,9 @@ const messages = {
   "auth.usernameHandle": "Имя пользователя",
   "account.readerUntil": "Читатель действителен до {date}",
   "auth.saveUsername": "Сохранить имя пользователя",
-  "auth.saving": "Сохранение…",
   "auth.usernameUpdateFailed": "Не удалось обновить имя пользователя.",
   "auth.emailOrUsername": "Эл. почта или имя пользователя",
-  "auth.emailOrUsernamePlaceholder": "you@example.com или @username",
+  "auth.emailOrUsernamePlaceholder": "Почта или @username",
   "auth.avatar": "Аватар",
   "auth.changeAvatar": "Изменить аватар",
   "auth.uploadAvatar": "Загрузить изображение",
@@ -512,6 +482,7 @@ const messages = {
   "auth.avatarPresets": "Симпатичные аватары",
   "auth.shufflePresets": "Перемешать",
   "auth.removeAvatar": "Сбросить на аватар по умолчанию",
+  "auth.saveAvatar": "Сохранить аватар",
   "auth.avatarUpdateFailed": "Не удалось обновить аватар.",
   "auth.nameTitle": "Отображаемое имя",
   "auth.saveName": "Сохранить имя",
@@ -530,7 +501,7 @@ const messages = {
   "push.notConfigured":
     "Ключи push не настроены (нужны FLAREMO_VAPID_PUBLIC_KEY / FLAREMO_VAPID_PRIVATE_KEY).",
   "auth.noEmailProviderNote":
-    "В этом экземпляре не настроен почтовый сервис: восстановление пароля и подтверждение эл. почты отключены, для восстановления понадобится помощь администратора.",
+    "Почта не настроена: сброс пароля и подтверждение отключены. Обратитесь к администратору.",
   "auth.currentPassword": "Текущий пароль",
   "auth.newPassword": "Новый пароль",
   "auth.changePassword": "Сменить пароль",
@@ -566,11 +537,9 @@ const messages = {
   "auth.tokenValidation":
     "Укажите название; срок можно оставить пустым (365 дней), ввести от 1 до 365 или выбрать бессрочный вариант для токена с доступом к заметкам.",
   "auth.createToken": "Создать токен",
-  "auth.creatingToken": "Создание…",
   "auth.tokenCreateFailed": "Не удалось создать токен.",
   "auth.noTokens": "Персональных токенов пока нет — создайте один выше.",
   "usage.vectorTitle": "Расход векторов",
-  "usage.vectorUnavailable": "Расход векторов сейчас недоступен.",
   "usage.model": "Модель",
   "usage.vectors": "Векторы",
   "usage.stored": "Сохранённые размерности",
@@ -595,24 +564,24 @@ const messages = {
   "usage.cfR2Ops": "Операции Class A / B за месяц",
   "usage.cfPartial": "Часть данных недоступна",
   "usage.cfDisclaimer":
-    "Данные берутся напрямую из Cloudflare Analytics; хранилище R2 отстаёт примерно на 24 часа. Итоговый биллинг определяет Cloudflare Dashboard.",
+    "Данные Cloudflare Analytics (R2 с задержкой ~24 ч). Итоговый биллинг — в Cloudflare Dashboard.",
   "auth.unnamedToken": "Токен без названия",
   "auth.active": "Активен",
   "auth.revoked": "Отозван",
   "auth.expires": "Истекает",
   "auth.revokeToken": "Отозвать",
   "auth.revokeTokenConfirm":
-    "Клиенты, использующие этот токен, сразу потеряют доступ, и восстановить его нельзя. Отозвать «{name}»?",
+    "Отозвать «{name}»? Клиенты, использующие этот токен, немедленно потеряют доступ без возможности восстановления.",
   "auth.tokenRevokeFailed": "Не удалось отозвать токен.",
   "auth.deleteToken": "Удалить",
   "auth.deleteTokenConfirm":
-    "Токен будет навсегда удалён из списка. Удалить «{name}»?",
+    "Удалить «{name}»? Этот токен будет навсегда удалён из списка.",
   "auth.tokenDeleteFailed": "Не удалось удалить токен.",
   "auth.registerTitle": "Создать аккаунт FlareMo",
   "auth.registerLink": "Нет аккаунта? Зарегистрируйтесь",
   "auth.signUp": "Зарегистрироваться",
   "auth.captchaRequired": "Сначала пройдите капчу.",
-  "auth.captchaVerifying": "Проверяем капчу…",
+  "auth.captchaVerifyAction": "Пройти капчу",
   "auth.captchaFailed": "Проверка капчи не удалась. Повторите попытку.",
   "auth.verifyEmailTitle": "Подтвердите эл. почту",
   "auth.verifyEmailSent": "Письмо с подтверждением отправлено на",
@@ -626,7 +595,6 @@ const messages = {
   "auth.forgotPasswordDescription":
     "Введите эл. почту аккаунта, и мы отправим ссылку для сброса.",
   "auth.forgotPasswordSubmit": "Отправить ссылку",
-  "auth.forgotPasswordSending": "Отправка…",
   "auth.forgotPasswordSent":
     "Если адрес зарегистрирован, письмо для сброса уже в пути. Ссылка действует 1 час — откройте её и задайте новый пароль.",
   "auth.forgotPasswordSelfHostHint":
@@ -634,7 +602,6 @@ const messages = {
   "auth.forgotPasswordRecoverLink": "Открыть страницу восстановления",
   "auth.forgotPasswordFailed": "Не удалось отправить письмо. Попробуйте позже.",
   "auth.resendVerification": "Отправить письмо подтверждения снова",
-  "auth.resendVerificationSending": "Отправка…",
   "auth.resendVerificationSent":
     "Письмо подтверждения отправлено повторно. Проверьте почту.",
   "auth.emailChangeVerificationSent":
@@ -651,7 +618,6 @@ const messages = {
     "Новая почта подтверждена. Входите с ней с этого момента.",
   "auth.verifyEmailChangeInvalid":
     "Ссылка недействительна или истекла. Начните смену заново со страницы аккаунта.",
-  "auth.registering": "Регистрация…",
   "auth.registerFailed":
     "Не удалось зарегистрироваться. Проверьте данные и попробуйте снова.",
   "auth.registrationClosed":
@@ -665,7 +631,6 @@ const messages = {
   "reset.missingToken":
     "Токен сброса отсутствует. Используйте полную ссылку от администратора.",
   "reset.submit": "Сбросить пароль",
-  "reset.submitting": "Сброс…",
   "reset.failed":
     "Сброс не удался. Токен мог истечь или быть уже использованным.",
   "reset.success": "Пароль обновлён. Теперь можно войти с новым паролем.",
@@ -674,7 +639,6 @@ const messages = {
     "Сбросьте пароль владельца секретом восстановления из вашего развёртывания. Сразу после этого смените или удалите этот секрет.",
   "recover.secret": "Ключ восстановления",
   "recover.submit": "Восстановить пароль",
-  "recover.submitting": "Восстановление…",
   "recover.failed":
     "Восстановление не удалось. Проверьте ключ восстановления и повторите попытку.",
   "recover.success": "Пароль владельца восстановлен. Теперь можно войти.",
@@ -693,7 +657,6 @@ const messages = {
   "admin.readerRevokeFailed": "Не удалось отозвать читателя.",
   "admin.readerRevoked": "Доступ читателя отозван.",
   "admin.createUser": "Добавить участника",
-  "admin.creatingUser": "Добавление…",
   "admin.deleteUser": "Убрать из команды",
   "admin.deleteConfirm":
     "Участник потеряет доступ. Его личные и приватные данные будут удалены; контент для команды и публичный сохранится.",
@@ -742,7 +705,7 @@ const messages = {
   "admin.branding.accentHint":
     "Мгновенно применяется на всём сайте и сохраняется автоматически.",
   "admin.branding.accentHexHint":
-    "Введите 6-значный HEX-код, например #7c3aed.",
+    "Введите 6-значный HEX-код, например #8c857c.",
   "admin.branding.identity": "Логотип и название продукта",
   "admin.branding.accent_flame": "Пламя",
   "admin.branding.accent_ocean": "Океан",
@@ -796,6 +759,10 @@ const messages = {
   "projects.newTask": "Новая задача",
   "projects.editProject": "Изменить проект",
   "projects.editTask": "Изменить задачу",
+  "projects.createProject": "Создать проект",
+  "projects.saveProject": "Сохранить проект",
+  "projects.createTask": "Создать задачу",
+  "projects.saveTask": "Сохранить задачу",
   "projects.allTasks": "Все задачи",
   "projects.allTasksEmptyTitle": "Задач пока нет",
   "projects.allTasksEmptyDescription":
@@ -806,7 +773,7 @@ const messages = {
   "projects.tasksEmptyTitle": "Задач пока нет",
   "projects.tasksEmptyDescription": "Создайте первую задачу в этом проекте.",
   "projects.archive": "В архив",
-  "projects.unarchive": "Восстановить",
+  "projects.unarchive": "Разархивировать",
   "projects.advance.start": "Начать",
   "projects.advance.complete": "Завершить",
   "projects.advance.reopen": "Открыть снова",
@@ -827,30 +794,22 @@ const messages = {
   "projects.field.notes": "Заметки",
   "projects.field.status": "Статус",
   "projects.namePlaceholder": "напр. Редизайн сайта",
-  "projects.deleteProjectTitle": "Удалить проект?",
-  "projects.deleteProjectDescription":
-    "Проект и все его задачи будут удалены. Отменить это нельзя.",
-  "projects.deleteTaskTitle": "Удалить задачу?",
-  "projects.deleteTaskDescription": "Задача будет удалена навсегда.",
   "toast.projectCreated": "Проект создан",
   "toast.projectUpdated": "Проект обновлён",
   "toast.projectArchived": "Проект в архиве",
-  "toast.projectUnarchived": "Проект восстановлен",
-  "toast.projectDeleted": "Проект удалён",
+  "toast.projectUnarchived": "Проект разархивирован",
   "toast.projectCreateFailed": "Не удалось создать проект",
   "toast.projectUpdateFailed": "Не удалось обновить проект",
   "toast.projectArchiveFailed": "Не удалось архивировать проект",
-  "toast.projectDeleteFailed": "Не удалось удалить проект",
+  "toast.projectDeleteFailed": "Не удалось переместить проект в корзину",
   "toast.taskCreated": "Задача создана",
   "toast.taskUpdated": "Задача обновлена",
-  "toast.taskDeleted": "Задача удалена",
   "toast.taskCreateFailed": "Не удалось создать задачу",
   "toast.taskUpdateFailed": "Не удалось обновить задачу",
-  "toast.taskDeleteFailed": "Не удалось удалить задачу",
+  "toast.taskDeleteFailed": "Не удалось переместить задачу в корзину",
   "update.title": "Актуальная версия",
   "update.checkUpdates": "Проверить обновления",
   "update.availableTitle": "Доступна новая версия {version}",
-  "update.badge": "Обновление",
   "update.versionLine": "v{current} · опубликована {published}",
   "update.versionLineNoDate": "Текущая v{current}",
   "update.rangeLine": "v{current} → v{latest} · опубликована {published}",
@@ -861,20 +820,6 @@ const messages = {
     "Репозиторий обновления в один клик для этого экземпляра не настроен; обновляйтесь вручную по руководству по развёртыванию.",
   "update.releaseNotes": "Что нового",
   "update.guide": "Руководство по обновлению",
-  "pwa.installTitle": "Установить как приложение",
-  "pwa.installDescription":
-    "Установите FlareMo на рабочий стол или главный экран — открывается как нативное приложение, поддерживает офлайн-записи и автосинхронизацию.",
-  "pwa.installButton": "Установить FlareMo",
-  "pwa.installUnavailable":
-    "Этот браузер не умеет устанавливать приложение напрямую.",
-  "pwa.iosHint": "В Safari нажмите «Поделиться» и выберите «На экран “Домой”».",
-  "pwa.installedTitle": "Установлено как приложение",
-  "pwa.installedDescription":
-    "Работает в отдельном окне. Офлайн-заметки синхронизируются автоматически после reconnecta к сети.",
-  "pwa.offlineTitle": "Работает офлайн",
-  "pwa.offlineDescription":
-    "Продолжайте писать заметки и черновики без сети; они будут отправлены по порядку, когда доступ вернётся.",
-  "pwa.dismiss": "Больше не показывать",
   "pwa.updateAvailable": "Доступна новая версия",
   "pwa.updateDescription":
     "Обновите страницу, чтобы использовать последнюю версию.",
@@ -884,7 +829,7 @@ const messages = {
   "auth.socialSignInHint": "или продолжить через",
   "admin.integrations.emailTitle": "Почтовый сервис",
   "admin.integrations.emailDescription":
-    "Канал отправки транзакционных писем (подтверждение, сброс пароля). Поддерживается Resend по HTTP API (без SMTP); полностью заданные переменные окружения (FLAREMO_EMAIL_PROVIDER) имеют приоритет.",
+    "Транзакционные письма через HTTP API Resend (без SMTP). Полностью заданные переменные FLAREMO_EMAIL_PROVIDER имеют приоритет.",
   "admin.integrations.emailEnvManaged":
     "Управляется переменными окружения, здесь недоступно для правки.",
   "admin.integrations.emailConfigured":
@@ -893,8 +838,7 @@ const messages = {
     "Почтовый провайдер не настроен: подтверждение и сброс пароля недоступны.",
   "admin.integrations.emailCloudflareNote":
     "Отправка идёт через binding EMAIL Cloudflare (окружение); правка здесь недоступна.",
-  "admin.integrations.emailFrom":
-    "Адрес отправителя (например no-reply@example.com)",
+  "admin.integrations.emailFrom": "Адрес отправителя",
   "admin.integrations.emailFromName": "Имя отправителя (необязательно)",
   "admin.integrations.emailApiKey": "API-ключ Resend",
   "admin.integrations.saved": "Настройки интеграций сохранены.",
@@ -909,26 +853,23 @@ const messages = {
     "Не удалось сохранить почтовую конфигурацию.",
   "admin.integrations.oauthTitle": "Социальный вход",
   "admin.integrations.oauthDescription":
-    "После настройки на странице входа появятся кнопки; верифицированный адрес Google/GitHub автоматически объединяется с аккаунтом той же почты. Зарегистрируйте callback URL в настройках OAuth-приложения провайдера.",
+    "Показывает кнопки на входе и объединяет подтверждённые адреса Google/GitHub с совпадающим аккаунтом. Укажите callback URL в настройках провайдера.",
   "admin.integrations.oauthEnvManaged":
     "Управляется переменными окружения (FLAREMO_OAUTH_*), правка здесь недоступна.",
   "admin.integrations.oauthClientId": "Client ID",
   "admin.integrations.oauthClientSecret": "Client Secret",
   "admin.integrations.oauthCallbackPrefix": "Callback URL:",
-  "admin.integrations.providerActive": "Активен",
   "admin.integrations.oauthConfirmDelete":
     "Будет удалена сохранённая конфигурация; кнопки исчезнут со страницы входа.",
   "admin.integrations.oauthError":
     "Не удалось сохранить конфигурацию социального входа.",
   "admin.plugins.description":
-    "Управление плагинами (например, карточками): включение, порядок, карточка по умолчанию, параметры. Плагины сообщества выключены, пока не включите их здесь.",
+    "Включение, порядок и настройка плагинов (карточки и др.). Плагины сообщества по умолчанию выключены.",
   "admin.plugins.plugins": "Установленные плагины",
   "admin.plugins.cards": "Карточки",
   "admin.plugins.tierOfficial": "Официальный",
   "admin.plugins.tierCommunity": "Сообщество",
   "admin.plugins.cardCount": "{count} карточек",
-  "admin.plugins.kindSandbox": "Песочница",
-  "admin.plugins.kindDocument": "Документ",
   "admin.plugins.defaultBadge": "По умолчанию",
   "admin.plugins.pluginOff": "Плагин выключен",
   "admin.plugins.moveUp": "Вверх",
@@ -956,8 +897,6 @@ const messages = {
   "admin.plugins.storeDescription":
     "Просматривайте каталоги и устанавливайте плагины; установленные плагины выключены, пока вы их не включите.",
   "admin.plugins.storeEmpty": "В каталогах пока нет плагинов.",
-  "admin.plugins.storeUnavailable":
-    "Каталоги сейчас недоступны, попробуйте позже.",
   "share.loadingTemplate": "Загрузка шаблона…",
   "share.sandboxFrameTitle": "Предпросмотр карточки",
   "share.templateUnavailable":
@@ -980,7 +919,6 @@ const messages = {
   "theme.lightDescription": "Чистый и светлый классический интерфейс",
   "theme.dark": "Тёмная",
   "theme.darkDescription": "Комфортно для глаз при слабом освещении",
-  "theme.previewDetails": "Горячие клавиши",
   "theme.shortcutTip":
     "Нажмите D вне полей ввода, чтобы быстро переключить тему",
   "admin.selfBadge": "Вы",
@@ -1006,7 +944,6 @@ const messages = {
   "search.spotlightPlaceholder": "Поиск заметок, задач, действий…",
   "search.triggerPlaceholder": "Поиск заметок…",
   "search.viewInTimeline": "Искать «{query}» на таймлайне",
-  "search.pressEnterHint": "Нажмите Enter для перехода",
   "search.actionNewMemo": "Новая заметка",
   "search.actionToggleTheme": "Переключить тему оформления",
   "search.shortcutHintC": "Клавиша C",
@@ -1028,7 +965,6 @@ const messages = {
   "composer.mention": "Упомянуть участника",
   "common.more": "Ещё",
   "article.wordCount": "Символов: {count}",
-  "review.walkKeyHint": "Можно стрелками ← →",
   "comments.title": "Комментарии",
   "comments.placeholder": "Напишите комментарий или заметку…",
   "comments.empty": "Комментариев пока нет",
@@ -1040,7 +976,7 @@ const messages = {
   "comments.replyTo": "К исходной заметке",
   "memo.pinned": "Закреплено",
   "projects.group.overdue": "Просрочено",
-  "projects.group.doneToday": "Сделано сегодня",
+  "projects.group.doneToday": "Завершено",
   "projects.view.today": "Сегодня",
   "projects.view.todayHint": "Срок сегодня или просрочено",
   "projects.view.todayEmptyTitle": "На сегодня ничего",
@@ -1093,8 +1029,6 @@ const messages = {
   "projects.pickerLabel": "Выбрать проект",
   "projects.allProjects": "Все проекты",
   "projects.archivedGroup": "В архиве",
-  "review.todayIntro": "Осталось перечитать старых заметок: {count}.",
-  "review.todayIntroEmpty": "Сегодня перечитывать нечего.",
   "review.deckProgress": "{current} / {total}",
   "review.previous": "Назад",
   "review.next": "Дальше",
@@ -1104,15 +1038,12 @@ const messages = {
     "Перечитано старых заметок: {count}. Прочитанные не вернутся в течение месяца.",
   "review.readAgain": "Сначала",
   "review.goWalk": "Случайная прогулка",
-  "review.walkIntro":
-    "Начните со старой заметки и идите по её тегам и ссылкам к следующей.",
   "review.walkBack": "Назад",
   "article.filterAll": "Все",
   "article.filterEmpty": "Здесь пока нет статей",
   "review.daysAgo": "{count} дн. назад",
   "review.weeksAgo": "{count} нед. назад",
   "review.monthsAgo": "{count} мес. назад",
-  "review.todayIntroDone": "Все заметки на сегодня прочитаны: {count}.",
   "review.reply": "Дописать мысль",
   "review.archive": "В архив",
   "review.mute": "Больше не показывать",
@@ -1128,6 +1059,7 @@ const messages = {
   "review.mutedCount": "Заметок: {count}",
   "review.mutedNone": "Нет",
   "review.mutedRestore": "Вернуть все",
+  "review.mutedRestored": "Все скрытые заметки возвращены в обзор",
   "review.doneWeek": "На этой неделе новых заметок: {count}.",
   "review.doneWeekEmpty":
     "На этой неделе новых заметок пока нет. Может, напишете сегодня?",
@@ -1139,7 +1071,6 @@ const messages = {
   "connect.codePlaceholder": "XXXX-XXXX",
   "connect.codeHint": "8 букв или цифр, без 0, O, 1 и I.",
   "connect.submit": "Подтвердить сопряжение",
-  "connect.submitting": "Подтверждаем…",
   "connect.approvedTitle": "Сопряжение подтверждено",
   "connect.approvedDescription":
     "«{name}» теперь имеет доступ к вашему FlareMo.",
@@ -1182,10 +1113,7 @@ const messages = {
   "connect.clientType.script": "Скрипт",
   "connect.clientType.manual": "Ручной токен",
   "insight.title": "ИИ-инсайт",
-  "insight.description":
-    "Подключённый ИИ-клиент прочитает эту заметку и вернёт короткий инсайт.",
   "insight.generate": "Создать инсайт",
-  "insight.creating": "Отправляем…",
   "insight.pending": "Ждём ИИ-клиента…",
   "insight.pendingHint": "Обычно результат приходит в течение минуты.",
   "insight.timeoutTitle": "Результата пока нет",
@@ -1195,7 +1123,7 @@ const messages = {
   "insight.failedFallback": "ИИ-клиент не указал причину сбоя.",
   "insight.loadFailed": "Не удалось загрузить инсайт. Попробуйте снова.",
   "insight.retry": "Повторить",
-  "insight.delete": "Удалить",
+  "insight.delete": "Удалить сводку",
   "insight.deleteTitle": "Удалить этот инсайт?",
   "insight.deleteDescription": "Отменить это действие нельзя.",
   "insight.deleted": "Инсайт удалён",
@@ -1209,7 +1137,21 @@ const messages = {
   "detail.hideComparison": "Скрыть",
   "detail.revisionIdentical": "Совпадает с текущим содержимым",
   "admin.plugins.uninstallConfirm":
-    "Удалить «{name}»? Пакет плагина будет удалён, а его карточки для публикации станут недоступны.",
+    "Удалить плагин «{name}»? Установленный пакет плагина будет удалён, а связанные карточки для отправки станут недоступны.",
+  "article.toolbarLabel": "Панель форматирования",
+  "article.saveFailedRetry": "Ошибка сохранения, повторить",
+  "editor.unsavedEscHint":
+    "Есть несохранённые изменения — нажмите Esc ещё раз, чтобы отказаться",
+  "editor.discardChanges": "Отменить изменения",
+  "detail.diffLegend": "Старая версия (−) → Текущая (+)",
+  "account.dangerZone": "Опасная зона",
+  "admin.plugins.toggleCards": "Развернуть или свернуть карточки для отправки",
+  "account.avatarPreset.bottts": "Робот",
+  "account.avatarPreset.lorelei": "Аниме",
+  "account.avatarPreset.thumbs": "Большой палец",
+  "account.avatarPreset.adventurer": "Авантюрист",
+  "account.avatarPreset.pixelArt": "Пиксель-арт",
+  "account.avatarPreset.notionists": "Минималистичный набросок",
 } as const satisfies Record<TranslationKey, string>;
 
 export const ru = messages;

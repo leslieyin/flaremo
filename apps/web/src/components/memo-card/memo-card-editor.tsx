@@ -80,7 +80,7 @@ function AttachmentChipThumbnail({ attachment }: { attachment: Attachment }) {
     <img
       alt=""
       aria-hidden="true"
-      className="size-5 shrink-0 rounded-[4px] border border-border/50 bg-muted object-cover"
+      className="size-5 shrink-0 rounded-[var(--tone-radius-sm)] bg-tone-muted object-cover"
       onError={() => setFailed(true)}
       src={src}
     />
@@ -120,15 +120,15 @@ function CardEditorAttachmentTray({
     >
       {existingAttachments.map((attachment) => (
         <div
-          className="flex max-w-full items-center gap-1.5 rounded-lg border border-border/60 bg-muted/45 py-1 ps-2 pe-1 text-xs text-muted-foreground"
+          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] bg-tone-subtle py-1 ps-2 pe-1 text-xs text-tone-ink-muted"
           key={attachment.name}
         >
           <AttachmentChipThumbnail attachment={attachment} />
-          <span className="max-w-44 truncate text-foreground/85">
+          <span className="max-w-44 truncate text-tone-ink">
             {attachment.filename}
           </span>
           {attachment.size > 0 && (
-            <span className="shrink-0 tabular-nums text-muted-foreground/80">
+            <span className="shrink-0 tone-tabular text-tone-ink-muted">
               {formatBytes(attachment.size)}
             </span>
           )}
@@ -148,15 +148,15 @@ function CardEditorAttachmentTray({
       ))}
       {uploadedAttachments.map((attachment) => (
         <div
-          className="flex max-w-full items-center gap-1.5 rounded-lg border border-border/70 bg-muted/65 py-1 ps-2 pe-1 text-xs text-muted-foreground motion-safe:animate-scale-in"
+          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] bg-tone-muted py-1 ps-2 pe-1 text-xs text-tone-ink-muted motion-safe:animate-scale-in"
           key={attachment.name}
         >
           <AttachmentChipThumbnail attachment={attachment} />
-          <span className="max-w-44 truncate text-foreground/90">
+          <span className="max-w-44 truncate text-tone-ink">
             {attachment.filename}
           </span>
           {attachment.size > 0 && (
-            <span className="shrink-0 tabular-nums text-muted-foreground/80">
+            <span className="shrink-0 tone-tabular text-tone-ink-muted">
               {formatBytes(attachment.size)}
             </span>
           )}
@@ -176,17 +176,17 @@ function CardEditorAttachmentTray({
       ))}
       {uploadingEntries.map((entry) => (
         <div
-          className="flex max-w-full items-center gap-1.5 rounded-lg border border-dashed border-primary/40 bg-primary/[0.04] py-1 ps-2.5 pe-1 text-xs text-muted-foreground"
+          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] border border-dashed border-tone-accent-border bg-tone-accent-soft py-1 ps-2.5 pe-1 text-xs text-tone-ink-muted"
           data-uploading="true"
           key={entry.key}
         >
-          <Spinner className="size-3.5 shrink-0 text-primary" />
+          <Spinner className="size-3.5 shrink-0 text-tone-accent-ink" />
           <span className="sr-only">{t("common.loading")}</span>
-          <span className="max-w-44 truncate text-foreground/85">
+          <span className="max-w-44 truncate text-tone-ink">
             {entry.file.name}
           </span>
           {entry.file.size > 0 && (
-            <span className="shrink-0 tabular-nums text-muted-foreground/80">
+            <span className="shrink-0 tone-tabular text-tone-ink-muted">
               {formatBytes(entry.file.size)}
             </span>
           )}
@@ -316,12 +316,17 @@ export function MemoCardEditor({
   };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Esc/paste/drop delegation around the editor and its toolbar controls
     <div
-      className="flex flex-col gap-2.5 rounded-lg motion-safe:animate-fade data-[dragging=true]:bg-primary/[0.03] data-[dragging=true]:ring-2 data-[dragging=true]:ring-primary/25"
+      className="flex flex-col gap-2.5 rounded-[var(--tone-radius-md)] motion-safe:animate-fade data-[dragging=true]:bg-tone-accent-soft data-[dragging=true]:ring-2 data-[dragging=true]:ring-tone-accent-border"
       data-dragging={isDraggingFiles ? "true" : undefined}
       onKeyDown={(event) => {
-        if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+        if (
+          event.defaultPrevented ||
+          event.nativeEvent.isComposing ||
+          event.keyCode === 229
+        ) {
+          return;
+        }
         if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();
@@ -414,7 +419,7 @@ export function MemoCardEditor({
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-tone-border-subtle pt-2">
         <div className="flex min-w-0 items-center gap-0.5">
           <ToolButton
             disabled={isSaving}
@@ -497,17 +502,17 @@ export function MemoCardEditor({
         <div className="ms-auto flex items-center gap-2">
           {confirmDiscard ? (
             <span
-              className="inline-flex items-center gap-1.5 text-xs text-warning-emphasis motion-safe:animate-fade"
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--tone-warning-ink)] motion-safe:animate-fade"
               data-testid="card-editor-unsaved-guard"
               role="status"
             >
-              <span>{t("article.unsaved")}</span>
+              <span>{t("editor.unsavedEscHint")}</span>
               <Kbd aria-hidden="true">Esc</Kbd>
             </span>
           ) : (
             <span
               aria-hidden="true"
-              className="hidden items-center gap-1 text-xs text-muted-foreground lg:inline-flex"
+              className="hidden items-center gap-1 text-xs text-tone-ink-muted lg:inline-flex"
             >
               <Kbd>{SUBMIT_KEY_LABEL}</Kbd>
               <Kbd>Esc</Kbd>
@@ -517,18 +522,18 @@ export function MemoCardEditor({
             disabled={isSaving}
             size="sm"
             type="button"
-            variant={confirmDiscard ? "destructive" : "ghost"}
-            onClick={onCancel}
+            variant={confirmDiscard ? "destructive" : "outline"}
+            onClick={requestEscapeCancel}
           >
-            {t("common.cancel")}
+            {confirmDiscard ? t("editor.discardChanges") : t("common.cancel")}
           </Button>
           <Button
-            disabled={isSaving || isUploading || !canSave}
+            disabled={isUploading || !canSave}
+            loading={isSaving}
             size="sm"
             type="button"
             onClick={submitSave}
           >
-            {isSaving && <Spinner data-icon="inline-start" />}
             {t("common.save")}
           </Button>
         </div>

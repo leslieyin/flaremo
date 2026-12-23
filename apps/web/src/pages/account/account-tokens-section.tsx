@@ -38,7 +38,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import type { TranslationKey, TranslationParams } from "@/i18n";
 import { formatDateTime } from "@/lib/date-format";
@@ -56,14 +55,15 @@ type AccountTokensSectionProps = {
   setTokenExpiryDays: (value: string) => void;
   setTokenName: (value: string) => void;
   setTokenScopes: (value: MemosPatScope[]) => void;
+  tokenCopyError: string | null;
+  tokenCreateError: string | null;
   tokenError: string | null;
   tokenExpiryDays: string;
   tokenName: string;
   tokenScopes: MemosPatScope[];
-  tokensQuery: UseQueryResult<
-    { personal_access_tokens: PersonalAccessToken[] },
-    Error
-  >;
+  tokensQuery: UseQueryResult<{
+    personal_access_tokens: PersonalAccessToken[];
+  }>;
   onCopyToken: () => Promise<void>;
   onCreateToken: () => Promise<void>;
   onRevokeToken: (id: string) => Promise<void>;
@@ -83,6 +83,8 @@ export function AccountTokensSection({
   setTokenExpiryDays,
   setTokenName,
   setTokenScopes,
+  tokenCopyError,
+  tokenCreateError,
   tokenError,
   tokenExpiryDays,
   tokenName,
@@ -102,7 +104,7 @@ export function AccountTokensSection({
     tokenExpiryDays === String(PERMANENT_MEMOS_PAT_EXPIRES_IN_DAYS);
 
   // Auto-close dialogs on mutation success
-  useCloseOnSuccess(createTokenIsPending, tokenError !== null, () =>
+  useCloseOnSuccess(createTokenIsPending, tokenCreateError !== null, () =>
     setCreateTokenOpen(false),
   );
 
@@ -115,7 +117,6 @@ export function AccountTokensSection({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 text-xs"
               onClick={() => setCreateTokenOpen(true)}
             >
               <PlusIcon data-icon="inline-start" className="size-3.5" />
@@ -133,7 +134,7 @@ export function AccountTokensSection({
         {tokensQuery.isLoading && <TokenListSkeleton />}
         {tokensQuery.isError && (
           <QueryErrorState
-            className="min-h-40 py-6 text-muted-foreground"
+            className="min-h-40 py-6 text-tone-ink-muted"
             isRetrying={tokensQuery.isFetching}
             onRetry={() => void tokensQuery.refetch()}
           />
@@ -169,14 +170,14 @@ export function AccountTokensSection({
             <DialogTitle>{t("auth.createToken")}</DialogTitle>
           </DialogHeader>
           <form
-            className="flex flex-col gap-4"
+            className="tone-stack flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               void onCreateToken();
             }}
           >
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="token-name"
             >
               {t("auth.tokenName")}
@@ -191,7 +192,7 @@ export function AccountTokensSection({
               />
             </label>
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="token-scopes"
             >
               {t("auth.tokenScopes")}
@@ -210,49 +211,58 @@ export function AccountTokensSection({
                 <option value="notes">{t("auth.tokenScopeNotes")}</option>
                 <option value="admin">{t("auth.tokenScopeAdmin")}</option>
               </Select>
-              <span className="text-xs font-normal text-muted-foreground">
+              <span className="text-[13px] font-normal text-tone-ink-muted">
                 {adminScoped
                   ? t("auth.tokenScopeAdminHint")
                   : t("auth.tokenScopeNotesHint")}
               </span>
             </label>
-            <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
-              htmlFor="token-expiry"
-            >
-              {t("auth.tokenExpiry")}
-              <Input
-                autoComplete="off"
-                disabled={createTokenIsPending || permanent}
-                id="token-expiry"
-                max={365}
-                min={1}
-                placeholder="365"
-                type="number"
-                value={permanent ? "" : tokenExpiryDays}
-                onChange={(event) => setTokenExpiryDays(event.target.value)}
-              />
-              <span className="text-xs font-normal text-muted-foreground">
-                {t("auth.tokenExpiryHint")}
-              </span>
-            </label>
-            <label
-              className="flex items-center justify-between gap-3 text-sm font-medium"
-              htmlFor="token-permanent"
-            >
-              <span>{t("auth.tokenPermanent")}</span>
-              <Switch
-                aria-label={t("auth.tokenPermanent")}
-                checked={permanent}
-                disabled={createTokenIsPending || adminScoped}
-                id="token-permanent"
-                onCheckedChange={(checked) =>
-                  setTokenExpiryDays(
-                    checked ? String(PERMANENT_MEMOS_PAT_EXPIRES_IN_DAYS) : "",
-                  )
-                }
-              />
-            </label>
+            {!permanent && (
+              <label
+                className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
+                htmlFor="token-expiry"
+              >
+                {t("auth.tokenExpiry")}
+                <Input
+                  autoComplete="off"
+                  disabled={createTokenIsPending}
+                  id="token-expiry"
+                  max={365}
+                  min={1}
+                  placeholder="365"
+                  type="number"
+                  value={tokenExpiryDays}
+                  onChange={(event) => setTokenExpiryDays(event.target.value)}
+                />
+                <span className="text-[13px] font-normal text-tone-ink-muted">
+                  {t("auth.tokenExpiryHint")}
+                </span>
+              </label>
+            )}
+            {!adminScoped && (
+              <label
+                className="flex items-center justify-between gap-3 text-sm font-medium text-tone-ink"
+                htmlFor="token-permanent"
+              >
+                <span>{t("auth.tokenPermanent")}</span>
+                <Switch
+                  aria-label={t("auth.tokenPermanent")}
+                  checked={permanent}
+                  disabled={createTokenIsPending}
+                  id="token-permanent"
+                  onCheckedChange={(checked) =>
+                    setTokenExpiryDays(
+                      checked
+                        ? String(PERMANENT_MEMOS_PAT_EXPIRES_IN_DAYS)
+                        : "",
+                    )
+                  }
+                />
+              </label>
+            )}
+            {tokenCreateError && (
+              <Alert variant="destructive">{tokenCreateError}</Alert>
+            )}
             <DialogFooter className="mt-2">
               <Button
                 disabled={createTokenIsPending}
@@ -262,11 +272,8 @@ export function AccountTokensSection({
               >
                 {t("common.cancel")}
               </Button>
-              <Button disabled={createTokenIsPending} type="submit">
-                {createTokenIsPending && <Spinner data-icon="inline-start" />}
-                {createTokenIsPending
-                  ? t("auth.creatingToken")
-                  : t("auth.createToken")}
+              <Button loading={createTokenIsPending} type="submit">
+                {t("auth.createToken")}
               </Button>
             </DialogFooter>
           </form>
@@ -277,6 +284,7 @@ export function AccountTokensSection({
       <SecretRevealDialog
         closeLabelKey="auth.hideToken"
         copied={copied}
+        copyError={tokenCopyError}
         copyLabelKey="auth.copyToken"
         description={t("auth.tokenShownOnceDescription")}
         onCopy={() => void onCopyToken()}
@@ -316,50 +324,50 @@ function PersonalAccessTokenRow({
     : t("auth.never");
 
   return (
-    <div className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-accent/20">
+    <div className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-tone-hover/60">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium">
+          <p className="truncate text-sm font-medium text-tone-ink">
             {token.name ?? t("auth.unnamedToken")}
           </p>
-          <Badge
-            variant={token.enabled ? "secondary" : "outline"}
-            className="text-xs h-5 px-1.5"
-          >
+          <Badge variant={token.enabled ? "secondary" : "outline"}>
             {token.enabled ? t("auth.active") : t("auth.revoked")}
           </Badge>
         </div>
-        <p className="mt-0.5 text-xs text-muted-foreground truncate">
-          {token.prefix ?? "memos_pat_"}
-          {token.start ? `${token.start}…` : ""} · {t("auth.expires")}: {expiry}
+        <div className="tone-tabular mt-0.5 truncate text-[13px] text-tone-ink-muted">
+          <span className="font-mono">
+            {token.prefix ?? "memos_pat_"}
+            {token.start ? `${token.start}…` : ""}
+          </span>
+          {" · "}
+          {t("auth.expires")}: {expiry}
           {" · "}
           {token.scopes.includes("admin")
             ? t("auth.tokenScopeAdmin")
             : t("auth.tokenScopeNotes")}
-        </p>
+        </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         {token.enabled && (
           <Button
-            disabled={pending || deleting}
+            disabled={deleting}
+            loading={pending}
             size="sm"
             variant="ghost"
-            className="h-8 px-2 text-xs"
             onClick={() => setConfirmingRevoke(true)}
           >
-            {pending && <Spinner data-icon="inline-start" />}
             {t("auth.revokeToken")}
           </Button>
         )}
         <Button
-          disabled={pending || deleting}
+          disabled={pending}
+          loading={deleting}
           size="sm"
           variant="ghost"
-          className="h-8 px-2 text-xs text-muted-foreground hover:text-destructive"
+          className="text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
           onClick={() => setConfirmingDelete(true)}
         >
-          {deleting && <Spinner data-icon="inline-start" />}
-          {t("common.delete")}
+          {t("auth.deleteToken")}
         </Button>
       </div>
 
@@ -374,9 +382,7 @@ function PersonalAccessTokenRow({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={(event) => {
@@ -402,9 +408,7 @@ function PersonalAccessTokenRow({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={(event) => {
@@ -424,7 +428,7 @@ function PersonalAccessTokenRow({
 
 function TokenListSkeleton() {
   return (
-    <div className="flex flex-col divide-y divide-border/40">
+    <div className="flex flex-col divide-y divide-tone-border-subtle">
       <Skeleton className="h-14 w-full" />
       <Skeleton className="h-14 w-full" />
     </div>

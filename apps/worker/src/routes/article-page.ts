@@ -1,17 +1,17 @@
-import { extractReferencedAttachmentIds } from "@flaremo/contracts";
 import {
-  getBranding,
   getPublicArticleBySlug,
   listPublishedArticlesForFeed,
   listPublishedArticlesForSitemap,
   type PublicArticle,
-} from "@flaremo/domain";
+} from "@flaremo/domain/articles";
 import { Feed } from "feed";
-import type { Context, Hono } from "hono";
+import type { Hono } from "hono";
 import { gfmHeadingId } from "marked-gfm-heading-id";
 import type { BlogPosting, WithContext } from "schema-dts";
 import { SitemapStream, streamToPromise } from "sitemap";
 import { getFlareMoDb, type HonoBindings } from "../context";
+import { etagMatches, weakEtagFromParts } from "../http";
+import { getBrandingCached } from "../settings-cache";
 import {
   attachmentImageDimensions,
   contentToPlainText,
@@ -22,11 +22,18 @@ import {
 import {
   PAPER_PAGE_STYLES,
   PAPER_THEME_COLOR,
-  PAPER_UNAVAILABLE_STYLES,
-  paperDateZh,
+  paperDateForLang,
   paperPostmark,
 } from "./paper-page-styles";
 import { PUBLIC_PAGE_SECURITY_HEADERS } from "./public-page-security";
+import {
+  buildImageDimensionsMap,
+  metaTag,
+  publicOrigin,
+  renderUnavailableDocument,
+  renderUnreferencedAttachments,
+  serializeJsonLd,
+} from "./public-page-shared";
 import {
   highlightArticleCode,
   initArticleHighlighter,
@@ -53,25 +60,11 @@ const ARTICLE_HTML_CACHE_CONTROL = "public, max-age=300, must-revalidate";
 const SYNDICATION_CACHE_CONTROL = "public, max-age=3600, must-revalidate";
 const FEED_SIZE = 50;
 
-type ArticlePageEnv = Context<HonoBindings>["env"];
-
 type ArticlePageData = PublicArticle;
 type ArticleAttachment = ArticlePageData["attachments"][number];
 
-function publicOrigin(env: ArticlePageEnv, request: Request): string {
-  const configured = env.FLAREMO_PUBLIC_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
-  return new URL(request.url).origin;
-}
-
 function utcDate(iso: string): string {
   return new Date(iso).toISOString().slice(0, 10);
-}
-
-function formatBytes(size: number): string {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 // ---------------------------------------------------------------------------
@@ -154,39 +147,7 @@ function articleBlobUrl(slug: string, attachmentId: string): string {
   return `/api/public/articles/${encodeURIComponent(slug)}/attachments/${encodeURIComponent(attachmentId)}/blob`;
 }
 
-function renderUnreferencedAttachments(data: ArticlePageData): string {
-  const referenced = extractReferencedAttachmentIds(data.article.content);
-  const rest = data.attachments.filter(
-    (attachment) =>
-      !referenced.has(attachment.id.replace(/^attachments\//, "")),
-  );
-  if (rest.length === 0) return "";
-  const items = rest.map((attachment) => {
-    const url = articleBlobUrl(
-      data.article.slug,
-      attachment.id.replace(/^attachments\//, ""),
-    );
-    const escapedName = escapeHtml(attachment.filename);
-    if (attachment.contentType?.startsWith("image/")) {
-      const dimensions = attachmentImageDimensions(attachment.payload);
-      const sizeAttributes = dimensions
-        ? ` width="${dimensions.width}" height="${dimensions.height}"`
-        : ' loading="lazy" decoding="async"';
-      return `<figure class="gallery-item"><img src="${escapeHtml(url)}?preview=1" alt="${escapedName}"${sizeAttributes} /><figcaption>${escapedName}</figcaption></figure>`;
-    }
-    if (attachment.contentType?.startsWith("audio/")) {
-      return `<audio controls preload="none" src="${escapeHtml(url)}"></audio>`;
-    }
-    return `<p><a href="${escapeHtml(url)}" download>${escapedName}</a><span class="muted"> ${formatBytes(attachment.size)}</span></p>`;
-  });
-  return `<hr />${items.join("\n")}`;
-}
-
-export { extractReferencedAttachmentIds } from "@flaremo/contracts";
-
-function metaTag(attr: string, attrValue: string, content: string): string {
-  return `<meta ${attr}="${escapeHtml(attrValue)}" content="${escapeHtml(content)}" />`;
-}
+export { extractReferencedAttachmentIds } from "@flaremo/contracts/attachment-refs";
 
 export function ogLocale(lang: string | null): string {
   const raw = lang?.trim().toLowerCase().replace(/-/g, "_") ?? "";
@@ -249,11 +210,7 @@ export function buildArticleHeadTags(input: ArticleMetaInput): string {
     ...(imageUrl ? { image: [imageUrl] } : {}),
     ...(article.lang ? { inLanguage: article.lang } : {}),
   };
-  const jsonLdScript = JSON.stringify(jsonLd)
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
+  const jsonLdScript = serializeJsonLd(jsonLd);
 
   const tags = [
     `<title>${escapeHtml(headline)}</title>`,
@@ -308,28 +265,43 @@ function isRtlLang(lang: string | null): boolean {
   return /^ar\b/i.test(lang?.trim() ?? "");
 }
 
+function articleChromeCopy(lang: string | null) {
+  const isZh = !lang?.trim() || /^zh\b/i.test(lang.trim());
+  const normalizedLang = htmlLang(lang);
+  if (isZh) {
+    return {
+      lang: normalizedLang,
+      written: (date: string) => `写于 ${date}`,
+      revised: (date: string) => ` · 修订于 ${date}`,
+      colophon: (product: string) => `在 ${product} 里，安静地记下想法`,
+    };
+  }
+  return {
+    lang: normalizedLang,
+    written: (date: string) => `Written ${date}`,
+    revised: (date: string) => ` · Revised ${date}`,
+    colophon: (product: string) => `Written with ${product}`,
+  };
+}
+
 export function renderArticleDocument(input: ArticleMetaInput): string {
   const { origin, product, data } = input;
   const { article, user } = data;
-  const dimensionsByAttachmentId = new Map<
-    string,
-    { width: number; height: number }
-  >();
-  for (const attachment of data.attachments) {
-    const dimensions = attachmentImageDimensions(attachment.payload);
-    if (dimensions) {
-      dimensionsByAttachmentId.set(
-        attachment.id.replace(/^attachments\//, ""),
-        dimensions,
-      );
-    }
-  }
+  const dimensionsByAttachmentId = buildImageDimensionsMap(data.attachments);
   const content = rewriteArticleFileUrls(article.content, article.slug);
   const bodyHtml = createArticleMarked(dimensionsByAttachmentId).parse(
     content,
     { async: false },
   );
-  const galleryHtml = renderUnreferencedAttachments(data);
+  const galleryHtml = renderUnreferencedAttachments(
+    data.attachments,
+    data.article.content,
+    (attachment) =>
+      articleBlobUrl(
+        data.article.slug,
+        attachment.id.replace(/^attachments\//, ""),
+      ),
+  );
   // The editor keeps the title in its own field; render it as the page
   // heading unless the body already opens with that same `# Title`.
   const title = article.title.trim();
@@ -343,6 +315,9 @@ export function renderArticleDocument(input: ArticleMetaInput): string {
   const publishedAt = article.publishedAt ?? article.createdAt;
   const publishedDate = utcDate(publishedAt);
   const modifiedDate = utcDate(article.updatedAt);
+  const chrome = articleChromeCopy(article.lang);
+  const publishedLabel = paperDateForLang(publishedAt, article.lang);
+  const modifiedLabel = paperDateForLang(article.updatedAt, article.lang);
   const feedUrl = `${origin}/feed.xml`;
 
   return `<!doctype html>
@@ -362,48 +337,36 @@ export function renderArticleDocument(input: ArticleMetaInput): string {
     />
     <style>${PAPER_PAGE_STYLES}</style>
   </head>
-  <body>
+  <body class="tone-app">
     <div class="desk">
       <main class="sheet">
-        <header class="masthead ui" lang="zh-CN">
+        <header class="masthead ui" lang="${escapeHtml(chrome.lang)}">
           <a href="${escapeHtml(origin)}/"><span class="seal" aria-hidden="true"></span>${escapeHtml(product)}</a>
           <time class="postmark" datetime="${escapeHtml(publishedAt)}">${escapeHtml(paperPostmark(publishedAt))}</time>
         </header>
         ${titleHtml}
         <article data-flaremo-article>${bodyHtml}</article>
         ${galleryHtml ? `<section class="gallery">${galleryHtml}</section>` : ""}
-        <footer lang="zh-CN">
+        <footer lang="${escapeHtml(chrome.lang)}">
           <span class="author">${escapeHtml(user.name)}</span>
-          <time datetime="${escapeHtml(article.updatedAt)}">写于 ${escapeHtml(paperDateZh(publishedAt))}${modifiedDate !== publishedDate ? ` · 修订于 ${escapeHtml(paperDateZh(article.updatedAt))}` : ""}</time>
+          <time datetime="${escapeHtml(article.updatedAt)}">${escapeHtml(chrome.written(publishedLabel))}${modifiedDate !== publishedDate ? escapeHtml(chrome.revised(modifiedLabel)) : ""}</time>
         </footer>
       </main>
-      <p class="colophon ui" lang="zh-CN"><a href="${escapeHtml(origin)}">在 ${escapeHtml(product)} 里，安静地记下想法</a></p>
+      <p class="colophon ui" lang="${escapeHtml(chrome.lang)}"><a href="${escapeHtml(origin)}">${escapeHtml(chrome.colophon(product))}</a></p>
     </div>
   </body>
 </html>`;
 }
 
-function renderArticleUnavailableDocument(product: string): string {
-  return `<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="${PAPER_THEME_COLOR.light}" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="${PAPER_THEME_COLOR.dark}" media="(prefers-color-scheme: dark)" />
-    <title>${escapeHtml(product)}</title>
-    <meta name="robots" content="noindex, nofollow" />
-    <style>${PAPER_UNAVAILABLE_STYLES}</style>
-  </head>
-  <body>
-    <div class="note">
-      <span class="seal" aria-hidden="true"></span>
-      <p>这篇文章还没有落笔，或已经收起。</p>
-      <p class="ui">${escapeHtml(product)}</p>
-    </div>
-  </body>
-</html>`;
+function renderArticleUnavailableDocument(
+  product: string,
+  origin: string,
+): string {
+  return renderUnavailableDocument({
+    product,
+    origin,
+    message: "文章尚未发布或不存在。",
+  });
 }
 
 const ARTICLE_RESPONSE_INIT = {
@@ -421,17 +384,41 @@ const ARTICLE_RESPONSE_INIT = {
 export function registerArticlePage(app: Hono<HonoBindings>): void {
   app.get("/article/:slug", async (c) => {
     const db = getFlareMoDb(c.env);
+    const origin = publicOrigin(c.env, c.req.raw);
+    const brandingPromise = getBrandingCached(db).catch(() => null);
     let data: ArticlePageData;
     try {
       data = await getPublicArticleBySlug(db, c.req.param("slug"));
     } catch {
-      const branding = await getBranding(db).catch(() => null);
+      const branding = await brandingPromise;
       return new Response(
-        renderArticleUnavailableDocument(branding?.product ?? "FlareMo"),
+        renderArticleUnavailableDocument(
+          branding?.product ?? "FlareMo",
+          origin,
+        ),
         { ...ARTICLE_RESPONSE_INIT, status: 404 },
       );
     }
-    const branding = await getBranding(db).catch(() => null);
+    const branding = await brandingPromise;
+    const etag = weakEtagFromParts([
+      "article-v1",
+      origin,
+      data.article.id,
+      data.article.slug,
+      data.article.updatedAt,
+      data.article.publishedAt ?? "",
+      data.user.name,
+      String(data.attachments.length),
+      ...data.attachments.map((a) => `${a.id}:${a.updatedAt}`),
+      branding?.product ?? "FlareMo",
+      branding?.favicon?.updated_at ?? "",
+    ]);
+    const headers = { ...ARTICLE_RESPONSE_INIT.headers, etag };
+    // Short-circuit before Shiki + Marked when the client already holds this
+    // exact rendered revision.
+    if (etagMatches(c.req.header("if-none-match"), etag)) {
+      return new Response(null, { status: 304, headers });
+    }
     try {
       // Loads every supported code-fence language before parsing so the
       // render stays synchronous; failures degrade to plain code blocks.
@@ -440,7 +427,7 @@ export function registerArticlePage(app: Hono<HonoBindings>): void {
       // Highlighter failures degrade to plain code blocks, never 500s.
     }
     const input: ArticleMetaInput = {
-      origin: publicOrigin(c.env, c.req.raw),
+      origin,
       product: branding?.product ?? "FlareMo",
       faviconUrl: branding?.favicon
         ? `/api/app/branding/favicon?v=${encodeURIComponent(branding.favicon.updated_at)}`
@@ -448,9 +435,7 @@ export function registerArticlePage(app: Hono<HonoBindings>): void {
       faviconType: branding?.favicon?.content_type ?? null,
       data,
     };
-    return new Response(renderArticleDocument(input), {
-      ...ARTICLE_RESPONSE_INIT,
-    });
+    return new Response(renderArticleDocument(input), { headers });
   });
 
   // The enumerable public surface. Share tokens stay out of sitemaps by
@@ -459,6 +444,19 @@ export function registerArticlePage(app: Hono<HonoBindings>): void {
     const db = getFlareMoDb(c.env);
     const origin = publicOrigin(c.env, c.req.raw);
     const rows = await listPublishedArticlesForSitemap(db);
+    const etag = weakEtagFromParts([
+      "sitemap-articles-v1",
+      origin,
+      ...rows.map((row) => `${row.slug}:${row.updatedAt}`),
+    ]);
+    const headers = {
+      "content-type": "application/xml; charset=utf-8",
+      "cache-control": SYNDICATION_CACHE_CONTROL,
+      etag,
+    };
+    if (etagMatches(c.req.header("if-none-match"), etag)) {
+      return new Response(null, { status: 304, headers });
+    }
     // The package throws EmptySitemap on a zero-entry stream; an instance
     // with no published articles must still answer a valid empty urlset.
     let xml =
@@ -474,12 +472,7 @@ export function registerArticlePage(app: Hono<HonoBindings>): void {
       stream.end();
       xml = (await streamToPromise(stream)).toString();
     }
-    return new Response(xml, {
-      headers: {
-        "content-type": "application/xml; charset=utf-8",
-        "cache-control": SYNDICATION_CACHE_CONTROL,
-      },
-    });
+    return new Response(xml, { headers });
   });
 
   // Full-content RSS: the SSR renderer already produces the article HTML,
@@ -488,12 +481,32 @@ export function registerArticlePage(app: Hono<HonoBindings>): void {
   app.get("/feed.xml", async (c) => {
     const db = getFlareMoDb(c.env);
     const origin = publicOrigin(c.env, c.req.raw);
-    const branding = await getBranding(db).catch(() => null);
+    const [branding, rows] = await Promise.all([
+      getBrandingCached(db).catch(() => null),
+      listPublishedArticlesForFeed(db, FEED_SIZE),
+    ]);
     const product = branding?.product ?? "FlareMo";
+    const etag = weakEtagFromParts([
+      "feed-v1",
+      origin,
+      product,
+      branding?.favicon?.updated_at ?? "",
+      ...rows.map(
+        ({ article, authorName }) =>
+          `${article.id}:${article.updatedAt}:${authorName}`,
+      ),
+    ]);
+    const headers = {
+      "content-type": "application/rss+xml; charset=utf-8",
+      "cache-control": SYNDICATION_CACHE_CONTROL,
+      etag,
+    };
+    if (etagMatches(c.req.header("if-none-match"), etag)) {
+      return new Response(null, { status: 304, headers });
+    }
     const favicon = branding?.favicon
       ? `${origin}/api/app/branding/favicon?v=${encodeURIComponent(branding.favicon.updated_at)}`
       : `${origin}/brand/flaremo-mark-light-300.png`;
-    const rows = await listPublishedArticlesForFeed(db, FEED_SIZE);
     const feed = new Feed({
       title: product,
       description: `${product} 发布的文章`,
@@ -510,6 +523,9 @@ export function registerArticlePage(app: Hono<HonoBindings>): void {
       generator: "FlareMo",
       feedLinks: { rss: `${origin}/feed.xml` },
     });
+    // Reuse a single sanitized Marked instance across all feed items instead
+    // of re-instantiating the parser/renderer up to FEED_SIZE times per request.
+    const feedMarked = createSanitizedMarked({});
     for (const { article, authorName } of rows) {
       const canonical = `${origin}/article/${encodeURIComponent(article.slug)}`;
       // Same rewrite as the SSR page, but absolute: relative image URLs do
@@ -520,7 +536,7 @@ export function registerArticlePage(app: Hono<HonoBindings>): void {
         article.slug,
         origin,
       );
-      const contentHtml = createSanitizedMarked({}).parse(feedContent, {
+      const contentHtml = feedMarked.parse(feedContent, {
         async: false,
       });
       feed.addItem({
@@ -536,11 +552,6 @@ export function registerArticlePage(app: Hono<HonoBindings>): void {
         author: [{ name: authorName }],
       });
     }
-    return new Response(feed.rss2(), {
-      headers: {
-        "content-type": "application/rss+xml; charset=utf-8",
-        "cache-control": SYNDICATION_CACHE_CONTROL,
-      },
-    });
+    return new Response(feed.rss2(), { headers });
   });
 }

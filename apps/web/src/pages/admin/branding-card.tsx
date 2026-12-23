@@ -17,6 +17,16 @@ import {
 import { type BrandingAccent, setAccentAttribute } from "@/branding";
 import { QueryErrorState } from "@/components/query-error-state";
 import { SettingsSectionGroup } from "@/components/settings-section";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,7 +37,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/i18n";
 import { normalizeHexColor } from "@/lib/brand-ramp";
 import { errorMessage } from "@/lib/error";
@@ -104,11 +113,11 @@ function CustomAccentDialog({
         <DialogHeader>
           <DialogTitle>{t("admin.branding.accentCustom")}</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-3">
+        <div className="tone-stack flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <input
+            <Input
               aria-label={t("admin.branding.accentPick")}
-              className="size-12 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1"
+              className="size-12 shrink-0 cursor-pointer bg-transparent p-1"
               type="color"
               value={valid ?? "#ff6a00"}
               onChange={(event) => onDraftChange(event.target.value)}
@@ -117,21 +126,27 @@ function CustomAccentDialog({
               aria-label={t("admin.branding.accentHex")}
               autoComplete="off"
               className="font-mono"
-              placeholder="#7c3aed"
+              placeholder="#8c857c"
               spellCheck={false}
               value={draft}
               aria-invalid={draft.length > 0 && !valid}
               onChange={(event) => onDraftChange(event.target.value)}
             />
           </div>
-          <p className="text-muted-foreground text-xs">
+          <div className="text-[13px] text-tone-ink-muted">
             {valid
               ? t("admin.branding.accentHint")
               : t("admin.branding.accentHexHint")}
-          </p>
+          </div>
         </div>
         <DialogFooter>
-          <Button type="button" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            onClick={() => {
+              flush();
+              onOpenChange(false);
+            }}
+          >
             {t("common.close")}
           </Button>
         </DialogFooter>
@@ -147,6 +162,10 @@ export function BrandingCard() {
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
   const [productName, setProductName] = useState("");
+  const [confirmRemove, setConfirmRemove] = useState<{
+    kind: BrandingAssetKind;
+    label: string;
+  } | null>(null);
   const lightInputRef = useRef<HTMLInputElement>(null);
   const darkInputRef = useRef<HTMLInputElement>(null);
   const faviconInputRef = useRef<HTMLInputElement>(null);
@@ -183,8 +202,12 @@ export function BrandingCard() {
       accentHex?: string | null;
     }) => updateAdminBrandingAccent(accent, accentHex ?? null),
     onMutate: ({ accent, accentHex }) => {
+      const previous = queryClient.getQueryData<AdminBranding>(
+        queryKeys.adminBranding,
+      );
       // Swatches are instant-apply: paint the choice while the PUT runs.
       setAccentAttribute(accent, accentHex ?? undefined);
+      return { previous };
     },
     onSuccess: (_data, { accent, accentHex }) => {
       queryClient.setQueryData<AdminBranding>(
@@ -196,8 +219,14 @@ export function BrandingCard() {
       );
       setAccentAttribute(accent, accentHex ?? undefined);
     },
-    onError: (error) =>
-      toast.error(errorMessage(error, t("admin.branding.failed"))),
+    onError: (error, _variables, context) => {
+      const prev = context?.previous;
+      setAccentAttribute(
+        (prev?.accent ?? "flame") as BrandingAccent,
+        prev?.accent_hex ?? undefined,
+      );
+      toast.error(errorMessage(error, t("admin.branding.failed")));
+    },
   });
 
   const uploadMarkMutation = useMutation({
@@ -268,15 +297,15 @@ export function BrandingCard() {
     inputRef: React.RefObject<HTMLInputElement | null>,
   ) => (
     <div className="flex items-center gap-3">
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border bg-muted/40 dark:bg-muted/20">
+      <div className="flex size-12 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] bg-tone-subtle ring-1 ring-inset ring-tone-border-subtle">
         {url ? (
           <img alt="" className="size-8 object-contain" src={url} />
         ) : (
-          <ImageUpIcon className="size-4 text-muted-foreground" />
+          <ImageUpIcon className="size-4 text-tone-ink-muted" />
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{label}</p>
+        <p className="text-sm font-medium text-tone-ink">{label}</p>
         <div className="mt-1 flex gap-2">
           <input
             accept={
@@ -307,14 +336,16 @@ export function BrandingCard() {
                   ? clearFaviconMutation.isPending
                   : clearMarkMutation.isPending
               }
+              loading={
+                kind === "favicon"
+                  ? clearFaviconMutation.isPending
+                  : clearMarkMutation.isPending &&
+                    clearMarkMutation.variables === kind
+              }
               size="sm"
               type="button"
               variant="ghost"
-              onClick={() =>
-                kind === "favicon"
-                  ? void clearFaviconMutation.mutateAsync()
-                  : void clearMarkMutation.mutateAsync(kind)
-              }
+              onClick={() => setConfirmRemove({ kind, label })}
             >
               <Trash2Icon data-icon="inline-start" />
               {t("admin.branding.remove")}
@@ -327,9 +358,9 @@ export function BrandingCard() {
 
   if (brandingQuery.isPending) {
     return (
-      <div className="flex flex-col gap-5">
-        <Skeleton className="h-20 w-full rounded-xl" />
-        <Skeleton className="h-20 w-full rounded-xl" />
+      <div className="tone-stack flex flex-col gap-5">
+        <Skeleton className="h-20 w-full rounded-[var(--tone-radius-lg)]" />
+        <Skeleton className="h-20 w-full rounded-[var(--tone-radius-lg)]" />
       </div>
     );
   }
@@ -337,7 +368,7 @@ export function BrandingCard() {
   if (brandingQuery.isError) {
     return (
       <QueryErrorState
-        className="min-h-44 text-muted-foreground"
+        className="min-h-44 text-tone-ink-muted"
         isRetrying={brandingQuery.isFetching}
         onRetry={() => void brandingQuery.refetch()}
       />
@@ -348,7 +379,7 @@ export function BrandingCard() {
   // title repeating the pane header. Swatches apply instantly; the identity
   // row opens the logo/name editor (the old separate "Edit" button).
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup title={t("admin.branding.accent")}>
         <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
           <AccentPicker
@@ -372,7 +403,7 @@ export function BrandingCard() {
               void saveAccentMutation.mutateAsync({ accent });
             }}
           />
-          <span className="text-muted-foreground text-sm">
+          <span className="text-sm text-tone-ink-muted">
             {accentSummaryLabel(
               brandingQuery.data?.accent,
               brandingQuery.data?.accent_hex,
@@ -382,32 +413,49 @@ export function BrandingCard() {
         </div>
       </SettingsSectionGroup>
       <SettingsSectionGroup title={t("admin.branding.identity")}>
-        <button
+        <Button
           aria-label={`${t("common.edit")}: ${
             brandingQuery.data?.product_name ||
             t("admin.branding.statusDefault")
           }`}
           type="button"
+          variant="ghost"
           onClick={() => setEditOpen(true)}
-          className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-start transition-colors hover:bg-accent/40 active:bg-accent/60"
+          className="h-auto w-full justify-start gap-3 rounded-none px-3.5 py-3 text-start font-normal whitespace-normal hover:bg-tone-hover active:bg-tone-selected"
         >
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted/40 dark:bg-muted/20">
-            {brandingQuery.data?.mark_dark_url ? (
-              <img
-                alt=""
-                className="size-7 object-contain"
-                src={brandingQuery.data.mark_dark_url}
-              />
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] bg-tone-subtle ring-1 ring-inset ring-tone-border-subtle">
+            {brandingQuery.data?.mark_light_url ||
+            brandingQuery.data?.mark_dark_url ? (
+              <>
+                <img
+                  alt=""
+                  className="size-7 object-contain dark:hidden"
+                  src={
+                    brandingQuery.data.mark_light_url ??
+                    brandingQuery.data.mark_dark_url ??
+                    ""
+                  }
+                />
+                <img
+                  alt=""
+                  className="hidden size-7 object-contain dark:block"
+                  src={
+                    brandingQuery.data.mark_dark_url ??
+                    brandingQuery.data.mark_light_url ??
+                    ""
+                  }
+                />
+              </>
             ) : (
-              <ImageUpIcon className="size-4 text-muted-foreground" />
+              <ImageUpIcon className="size-4 text-tone-ink-muted" />
             )}
           </div>
-          <p className="min-w-0 flex-1 truncate text-sm">
+          <p className="min-w-0 flex-1 truncate text-sm text-tone-ink">
             {brandingQuery.data?.product_name ||
               t("admin.branding.statusDefault")}
           </p>
-          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/50 rtl:rotate-180" />
-        </button>
+          <ChevronRightIcon className="size-4 shrink-0 text-tone-ink-faint rtl:rotate-180" />
+        </Button>
       </SettingsSectionGroup>
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-md">
@@ -415,43 +463,40 @@ export function BrandingCard() {
             <DialogTitle>{t("admin.branding.title")}</DialogTitle>
           </DialogHeader>
           <form
-            className="flex flex-col gap-3"
+            className="tone-stack flex flex-col gap-3"
             onSubmit={(event) => {
               event.preventDefault();
               saveNameMutation.mutate();
             }}
           >
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="branding-product-name"
             >
               {t("admin.branding.productName")}
-              <Input
-                autoComplete="off"
-                id="branding-product-name"
-                maxLength={40}
-                placeholder={t("admin.branding.productNamePlaceholder")}
-                value={productName}
-                onChange={(event) => setProductName(event.target.value)}
-              />
-            </label>
-            <DialogFooter>
-              <Button
-                disabled={
-                  saveNameMutation.isPending ||
-                  productName.trim() ===
+              <div className="flex items-center gap-2">
+                <Input
+                  autoComplete="off"
+                  id="branding-product-name"
+                  maxLength={40}
+                  placeholder={t("admin.branding.productNamePlaceholder")}
+                  value={productName}
+                  onChange={(event) => setProductName(event.target.value)}
+                />
+                <Button
+                  disabled={
+                    productName.trim() ===
                     (brandingQuery.data?.product_name ?? "")
-                }
-                type="submit"
-              >
-                {saveNameMutation.isPending && (
-                  <Spinner data-icon="inline-start" />
-                )}
-                {t("common.save")}
-              </Button>
-            </DialogFooter>
+                  }
+                  loading={saveNameMutation.isPending}
+                  type="submit"
+                >
+                  {t("common.save")}
+                </Button>
+              </div>
+            </label>
           </form>
-          <div className="flex flex-col gap-3 border-t pt-3">
+          <div className="flex flex-col gap-3 border-t border-tone-border-subtle pt-3">
             {renderMarkRow(
               "light",
               t("admin.branding.markLight"),
@@ -471,6 +516,15 @@ export function BrandingCard() {
               faviconInputRef,
             )}
           </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditOpen(false)}
+            >
+              {t("common.close")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
       <CustomAccentDialog
@@ -482,6 +536,59 @@ export function BrandingCard() {
           saveAccentMutation.mutateAsync({ accent: "custom", accentHex: hex })
         }
       />
+      <AlertDialog
+        open={confirmRemove !== null}
+        onOpenChange={(nextOpen) => {
+          if (
+            !nextOpen &&
+            (clearFaviconMutation.isPending || clearMarkMutation.isPending)
+          ) {
+            return;
+          }
+          if (!nextOpen) setConfirmRemove(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("admin.branding.remove")} · {confirmRemove?.label ?? ""}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("admin.branding.statusDefault")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={
+                clearFaviconMutation.isPending || clearMarkMutation.isPending
+              }
+            >
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={
+                clearFaviconMutation.isPending || clearMarkMutation.isPending
+              }
+              variant="destructive"
+              onClick={(event) => {
+                event.preventDefault();
+                if (!confirmRemove) return;
+                const target = confirmRemove.kind;
+                const action =
+                  target === "favicon"
+                    ? clearFaviconMutation.mutateAsync()
+                    : clearMarkMutation.mutateAsync(target);
+                void action.then(
+                  () => setConfirmRemove(null),
+                  () => undefined,
+                );
+              }}
+            >
+              {t("admin.branding.remove")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

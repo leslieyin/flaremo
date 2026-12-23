@@ -2,11 +2,18 @@ import type { MemoVisibility } from "@flaremo/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CloudOffIcon } from "lucide-react";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  memo as reactMemo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import type { MemoSpace } from "@/api";
 import { MemoComposer } from "@/components/memo-composer";
-import { useMemoMutations } from "@/hooks/use-memo-mutations";
+import { Button } from "@/components/ui/button";
+import { useCreateMemoMutation } from "@/hooks/use-memo-mutations";
 import { useNewMemoCapture } from "@/hooks/use-new-memo-capture";
 import { useI18n } from "@/i18n";
 import { focusComposerInput } from "@/lib/composer-focus";
@@ -55,7 +62,7 @@ function writeVisibilityPref(pref: VisibilityPref) {
 // Keep draft updates and upload progress inside the capture boundary. This
 // component stays mounted across workspace filters so drafts and offline
 // synchronization survive a visit to the archive or trash.
-export const WorkspaceComposer = memo(function WorkspaceComposer({
+export const WorkspaceComposer = reactMemo(function WorkspaceComposer({
   visible,
   composeRequested,
   space,
@@ -83,7 +90,7 @@ export const WorkspaceComposer = memo(function WorkspaceComposer({
     initialVisibility: preferredVisibility,
   });
   const { createMemoAsync, isCreatingMemo, handleMutationError } =
-    useMemoMutations();
+    useCreateMemoMutation();
   const queryClient = useQueryClient();
   // A scheduled memo files its to-dos as tasks once the memo exists. The
   // memo is the durable part: a task failure is reported, never rolled back
@@ -142,7 +149,6 @@ export const WorkspaceComposer = memo(function WorkspaceComposer({
   // Following the space into a different corpus retargets an untouched draft.
   // A draft with content keeps the visibility its author already chose.
   const lastVisibilitySource = useRef(preferredVisibility);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: retarget on preference change, not on every draft keystroke; the capture object is stable across renders
   useEffect(() => {
     if (lastVisibilitySource.current === preferredVisibility) return;
     lastVisibilitySource.current = preferredVisibility;
@@ -151,6 +157,7 @@ export const WorkspaceComposer = memo(function WorkspaceComposer({
       ...current,
       visibility: preferredVisibility,
     }));
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- retarget on preference change, not on every draft keystroke; the capture object is stable across renders
   }, [preferredVisibility]);
 
   const flushQueuedCaptures = useCallback(async () => {
@@ -274,13 +281,25 @@ export const WorkspaceComposer = memo(function WorkspaceComposer({
     <>
       {showOfflineNotice && (
         <div
-          className="flex items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-rise"
+          className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise"
           role="status"
         >
           <CloudOffIcon aria-hidden="true" className="size-3.5 shrink-0" />
-          {queuedCount > 0
-            ? t("composer.offlinePending", { count: queuedCount })
-            : t("composer.offlineNotice")}
+          <span className="min-w-0 flex-1">
+            {queuedCount > 0
+              ? t("composer.offlinePending", { count: queuedCount })
+              : t("composer.offlineNotice")}
+          </span>
+          {online && queuedCount > 0 && (
+            <Button
+              size="xs"
+              type="button"
+              variant="outline"
+              onClick={() => void flushQueuedCaptures()}
+            >
+              {t("common.retry")}
+            </Button>
+          )}
         </div>
       )}
       <MemoComposer

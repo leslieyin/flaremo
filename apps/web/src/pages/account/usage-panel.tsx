@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
 import type { CloudflareUsageReport, VectorUsageReport } from "@/api";
+import { QueryErrorState } from "@/components/query-error-state";
 import {
   SettingsRow,
   SettingsSectionGroup,
@@ -11,8 +12,8 @@ import { formatBytes } from "@/lib/utils";
 
 type UsagePanelProps = {
   t: (key: TranslationKey) => string;
-  vectorUsageQuery: UseQueryResult<VectorUsageReport, Error>;
-  cfUsageQuery: UseQueryResult<CloudflareUsageReport, Error>;
+  vectorUsageQuery: UseQueryResult<VectorUsageReport>;
+  cfUsageQuery: UseQueryResult<CloudflareUsageReport>;
 };
 
 export function UsagePanel({
@@ -21,11 +22,11 @@ export function UsagePanel({
   cfUsageQuery,
 }: UsagePanelProps) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup
         title={t("usage.vectorTitle")}
         footer={
-          <span className="flex items-start gap-1.5 pt-1 text-xs text-muted-foreground">
+          <span className="flex items-start gap-1.5 pt-1 text-[13px] text-tone-ink-muted">
             <InfoIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             <span>{t("usage.disclaimer")}</span>
           </span>
@@ -36,21 +37,31 @@ export function UsagePanel({
             <Skeleton className="h-24 w-full" />
           </div>
         ) : vectorUsageQuery.isError || !vectorUsageQuery.data ? (
-          <div className="p-4 text-sm text-muted-foreground">
-            {t("usage.vectorUnavailable")}
-          </div>
+          <QueryErrorState
+            className="min-h-36 py-6 text-tone-ink-muted"
+            isRetrying={vectorUsageQuery.isFetching}
+            onRetry={() => void vectorUsageQuery.refetch()}
+          />
         ) : (
           <VectorUsageContent report={vectorUsageQuery.data} t={t} />
         )}
       </SettingsSectionGroup>
-      {cfUsageQuery.data?.available &&
-      (cfUsageQuery.data.workers ||
-        cfUsageQuery.data.d1 ||
-        cfUsageQuery.data.r2) ? (
+      {cfUsageQuery.isError ? (
+        <SettingsSectionGroup title={t("usage.cfTitle")}>
+          <QueryErrorState
+            className="min-h-36 py-6 text-tone-ink-muted"
+            isRetrying={cfUsageQuery.isFetching}
+            onRetry={() => void cfUsageQuery.refetch()}
+          />
+        </SettingsSectionGroup>
+      ) : cfUsageQuery.data?.available &&
+        (cfUsageQuery.data.workers ||
+          cfUsageQuery.data.d1 ||
+          cfUsageQuery.data.r2) ? (
         <SettingsSectionGroup
           title={t("usage.cfTitle")}
           footer={
-            <span className="flex items-start gap-1.5 pt-1 text-xs text-muted-foreground">
+            <span className="flex items-start gap-1.5 pt-1 text-[13px] text-tone-ink-muted">
               <InfoIcon
                 aria-hidden="true"
                 className="mt-0.5 size-3.5 shrink-0"
@@ -83,11 +94,15 @@ function VectorUsageContent({
   );
 
   return (
-    <div className="flex flex-col divide-y divide-border/40">
+    <div className="flex flex-col divide-y divide-tone-border-subtle">
       <SettingsRow label={t("usage.model")} value={report.model} />
       <SettingsRow
         label={t("usage.vectors")}
-        value={`${totalVectors.toLocaleString()} (${report.dimensions} dim)`}
+        value={
+          <span className="tone-tabular">
+            {`${totalVectors.toLocaleString()} (${report.dimensions})`}
+          </span>
+        }
       />
       <div className="flex flex-col gap-4 px-3.5 py-4">
         <UsageBar
@@ -107,6 +122,8 @@ function VectorUsageContent({
   );
 }
 
+const formatLocaleNumber = (value: number) => value.toLocaleString();
+
 function CloudflareUsageContent({
   report,
   t,
@@ -114,17 +131,24 @@ function CloudflareUsageContent({
   report: CloudflareUsageReport;
   t: (key: TranslationKey) => string;
 }) {
-  const locale = (value: number) => value.toLocaleString();
   return (
-    <div className="flex flex-col divide-y divide-border/40">
+    <div className="flex flex-col divide-y divide-tone-border-subtle">
       <SettingsRow
         label={t("usage.cfPeriod")}
-        value={`${report.window.since.slice(0, 10)} ~ ${report.window.until.slice(0, 10)} (UTC)`}
+        value={
+          <span className="tone-tabular">
+            {`${report.window.since.slice(0, 10)} ~ ${report.window.until.slice(0, 10)} (UTC)`}
+          </span>
+        }
       />
       {report.workers && (
         <SettingsRow
           label={t("usage.cfWorkerRequests")}
-          value={report.workers.requests.toLocaleString()}
+          value={
+            <span className="tone-tabular">
+              {report.workers.requests.toLocaleString()}
+            </span>
+          }
         />
       )}
       {report.d1 && (
@@ -132,14 +156,20 @@ function CloudflareUsageContent({
           <SettingsRow
             label={t("usage.cfD1Storage")}
             value={
-              report.d1.storageBytes !== null
-                ? formatBytes(report.d1.storageBytes)
-                : "—"
+              <span className="tone-tabular">
+                {report.d1.storageBytes !== null
+                  ? formatBytes(report.d1.storageBytes)
+                  : "—"}
+              </span>
             }
           />
           <SettingsRow
             label={t("usage.cfD1Rows")}
-            value={`${report.d1.rowsRead.toLocaleString()} / ${report.d1.rowsWritten.toLocaleString()}`}
+            value={
+              <span className="tone-tabular">
+                {`${report.d1.rowsRead.toLocaleString()} / ${report.d1.rowsWritten.toLocaleString()}`}
+              </span>
+            }
           />
         </>
       )}
@@ -148,27 +178,35 @@ function CloudflareUsageContent({
           <SettingsRow
             label={t("usage.cfR2Storage")}
             value={
-              report.r2.storageBytes !== null
-                ? formatBytes(report.r2.storageBytes)
-                : "—"
+              <span className="tone-tabular">
+                {report.r2.storageBytes !== null
+                  ? formatBytes(report.r2.storageBytes)
+                  : "—"}
+              </span>
             }
           />
           <SettingsRow
             label={t("usage.cfR2Objects")}
             value={
-              report.r2.objectCount !== null
-                ? report.r2.objectCount.toLocaleString()
-                : "—"
+              <span className="tone-tabular">
+                {report.r2.objectCount !== null
+                  ? report.r2.objectCount.toLocaleString()
+                  : "—"}
+              </span>
             }
           />
           <SettingsRow
             label={t("usage.cfR2Ops")}
-            value={`${locale(report.r2.classAOps)} / ${locale(report.r2.classBOps)}`}
+            value={
+              <span className="tone-tabular">
+                {`${formatLocaleNumber(report.r2.classAOps)} / ${formatLocaleNumber(report.r2.classBOps)}`}
+              </span>
+            }
           />
         </>
       )}
       {report.errors.length > 0 && (
-        <div className="p-4 text-xs text-muted-foreground">
+        <div className="p-4 text-[13px] text-tone-ink-muted">
           {t("usage.cfPartial")} ({report.errors.join("; ")})
         </div>
       )}
@@ -252,10 +290,12 @@ function PlanQuotaBars({
 
   if (userLimited.length === 0 && deploymentLimited.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3 border-t pt-4">
+    <div className="flex flex-col gap-3 border-t border-tone-border-subtle pt-4">
       {userLimited.length > 0 && (
         <>
-          <p className="text-sm font-medium">{t("usage.planUserTitle")}</p>
+          <p className="text-sm font-medium text-tone-ink">
+            {t("usage.planUserTitle")}
+          </p>
           {userLimited.map((row) => (
             <UsageBar
               key={`user-${row.key}`}
@@ -269,7 +309,9 @@ function PlanQuotaBars({
       )}
       {deploymentLimited.length > 0 && (
         <>
-          <p className="text-sm font-medium">{t("usage.planTitle")}</p>
+          <p className="text-sm font-medium text-tone-ink">
+            {t("usage.planTitle")}
+          </p>
           {deploymentLimited.map((row) => (
             <UsageBar
               key={`deployment-${row.key}`}
@@ -304,20 +346,20 @@ function UsageBar({
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
         <span className="flex items-baseline gap-2">
-          <span>{label}</span>
+          <span className="text-tone-ink">{label}</span>
           {hint ? (
-            <span className="text-xs text-muted-foreground">{hint}</span>
+            <span className="text-[13px] text-tone-ink-muted">{hint}</span>
           ) : null}
         </span>
-        <span className="ms-auto text-muted-foreground tabular-nums">
+        <span className="tone-tabular ms-auto text-tone-ink-muted">
           {format(used)} / {format(limit)}
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-tone-subtle">
         {percent > 0 ? (
           <div
-            className="h-full min-w-4 rounded-full bg-primary transition-[width]"
-            style={{ width: `${percent}%` }}
+            className="h-full w-full origin-start rounded-full bg-tone-accent motion-safe:transition-transform"
+            style={{ transform: `scaleX(${percent / 100})` }}
           />
         ) : null}
       </div>

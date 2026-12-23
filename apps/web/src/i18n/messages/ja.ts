@@ -14,9 +14,9 @@ const messages = {
   "article.draftBadge": "下書き",
   "article.publishedBadge": "公開済み",
   "article.restoreAction": "復元",
-  "article.deleted": "記事をゴミ箱へ移動しました。",
-  "article.deleteFailed": "削除に失敗しました",
-  "article.deleteConfirm": "この記事を削除しますか？",
+  "article.deleted": "記事をごみ箱に移動しました。",
+  "article.deleteFailed": "ごみ箱への移動に失敗しました",
+  "article.deleteConfirm": "この記事をゴミ箱に移動しますか？",
   "article.deleteDescription":
     "記事はゴミ箱に移動し、記事一覧から復元できます。",
   "article.restored": "記事を復元しました。",
@@ -38,10 +38,11 @@ const messages = {
   "article.publishAction": "公開",
   "article.publishSuccess": "記事を公開しました。",
   "article.publishFailed": "公開に失敗しました。再試行してください。",
+  "article.unpublishFailed": "非公開にできませんでした。再試行してください。",
+  "article.publishOptions": "カスタムリンクと概要",
   "article.unpublishTitle": "記事を非公開にする",
   "article.unpublishDescription":
     "非公開にすると公開リンクは即座に無効になり、次のクロールで検索エンジンに 404 が返ります。",
-  "article.unpublishAction": "非公開にする",
   "article.unpublishSuccess": "記事を非公開にしました。",
   "article.slugLabel": "カスタムスラッグ（任意）",
   "article.slugPlaceholder": "空欄で自動生成",
@@ -62,21 +63,14 @@ const messages = {
   "article.toolQuote": "引用",
   "article.toolRule": "水平線",
   "article.toolTable": "表",
-  "voiceSettings.loadError":
-    "音声設定を読み込めませんでした。更新して再試行してください。",
   "voiceSettings.error":
     "操作に失敗しました。設定を再読み込みし、認証情報・残高・リージョンを確認してください。",
-  "voiceSettings.title": "音声認識設定",
   "voiceSettings.description":
-    "サイト全体で共有されるサービスで、インスタンス所有者のみ設定できます。保存したシークレットは表示されません。空欄のまま保存すると既存の認証情報が維持されます。",
-  "voiceSettings.configured": "認証情報が設定済み",
-  "voiceSettings.unconfigured": "未設定",
+    "オーナー専用の全サイト設定です。保存済みシークレットは非表示で、空欄のままにすると既存値を維持します。",
   "voiceSettings.envManaged":
-    "現在は環境変数（FLAREMO_ASR_*）の認証情報が有効です。ここで保存した設定は、環境変数を削除した後に有効になります。",
+    "現在は FLAREMO_ASR_* 環境変数が有効です。解除するとここの設定が反映されます。",
   "voiceSettings.plainStore":
-    "暗号化キー（FLAREMO_VOICE_CONFIG_KEY）が未設定のため、認証情報はデータベースに平文で保存されます（D1 は保存時暗号化に対応）。キーを設定して再度保存すると暗号化保存に移行します。",
-  "voiceSettings.unreadable":
-    "保存済みの認証情報を復号できません。暗号化キーを復元するか、認証情報を削除して再設定してください。",
+    "FLAREMO_VOICE_CONFIG_KEY 未設定のため D1（保存時暗号化）に平文保存されます。キー設定後に再保存すると暗号化されます。",
   "voiceSettings.saved": "設定を保存しました。",
   "voiceSettings.provider": "プロバイダー",
   "voiceSettings.tencent": "Tencent Cloud",
@@ -97,17 +91,12 @@ const messages = {
   "voiceSettings.volcBoostingTable": "熱語テーブル名（任意）",
   "voiceSettings.volcCorrectTable": "修正語テーブル名（任意）",
   "voiceSettings.enabled": "音声メモを有効化",
-  "voiceSettings.save": "設定を保存",
   "voiceSettings.testWarning":
     "接続テストは現在有効な設定を使用し、クラウド料金が発生する場合があります。文字起こし品質は検証しません。",
   "voiceSettings.testSuccess": "接続テストに成功しました。",
   "voiceSettings.test": "保存した接続をテスト",
-  "voiceSettings.confirmDelete":
-    "認証情報を削除して音声メモを無効化しますか？削除後も環境変数は自動的に引き継がれません。再度設定が必要です。",
   "voiceSettings.deleted": "認証情報を削除しました。音声メモは無効です。",
   "voiceSettings.delete": "認証情報を削除して無効化",
-  "voiceSettings.migration":
-    "サイト設定へ切り替え時やプロバイダー変更時は、すべての認証情報を入力してください。環境変数のシークレットは自動取り込みされません。",
   "common.search": "検索",
   "search.semanticPlaceholder": "探す：自然言語で入力…",
   "search.noResultsHint":
@@ -139,8 +128,8 @@ const messages = {
   "common.restore": "復元",
   "common.undo": "元に戻す",
   "common.loading": "読み込み中…",
-  "common.import": "インポート",
-  "common.export": "エクスポート",
+  "common.import": "記録をインポート",
+  "common.export": "記録をエクスポート",
   "common.actions": "操作",
   "common.back": "戻る",
   "common.copy": "リンクをコピー",
@@ -242,7 +231,6 @@ const messages = {
   "composer.voiceStop": "停止して挿入",
   "composer.voiceCancel": "キャンセル",
   "shortcuts.title": "キーボードショートカット",
-  "shortcuts.subtitle": "いつでも使えるグローバルショートカット。",
   "shortcuts.search": "検索にフォーカス",
   "shortcuts.composer": "新規ノート入力欄にフォーカス",
   "shortcuts.send": "現在の入力を送信",
@@ -308,17 +296,13 @@ const messages = {
   "explorer.deleteTag": "タグを削除",
   "explorer.renameTagLabel": "新しい名前（階層パス可、例：仕事/資料）",
   "explorer.renameTagPlaceholder": "新しいタグパスを入力",
-  "explorer.tagRenameFailed": "名前変更に失敗しました。再試行してください",
   "explorer.tagDeleteConfirm":
     "タグ {tag} を削除しますか？関連ノートの #タグ は削除されます。",
   "explorer.tagDeleted": "タグを削除しました",
-  "explorer.tagDeleteFailed": "削除に失敗しました。再試行してください",
   "share.unavailable": "この共有は利用できません。",
   "share.unavailableDescription":
     "リンクが期限切れ・取り消されたか、ノートが公開でなくなった可能性があります。",
   "memo.visibilityAndShare": "公開範囲と共有",
-  "memo.visibilityDialogDescription":
-    "この記録の公開範囲と共有リンクを管理します。",
   "visibility.privateDescription": "ログインした本人のみが閲覧および編集可能",
   "visibility.protectedDescription": "ワークスペースのメンバーが閲覧可能",
   "visibility.publicDescription": "リンクを知っている全員が閲覧可能",
@@ -328,13 +312,11 @@ const messages = {
   "share.copyLink": "リンクをコピー",
   "share.imageCard": "カードを作成",
   "share.imageTitle": "画像カードを作成",
-  "share.imageSubtitle": "テンプレートを選んで画像として書き出します",
   "share.templateLabel": "テンプレート",
   "share.template.plain": "素白",
   "share.template.daily": "日签",
   "share.template.ticket": "票根",
   "share.exportImage": "画像を書き出す",
-  "share.exporting": "書き出し中…",
   "share.exportFailed": "画像の書き出しに失敗しました。もう一度お試しください",
   "share.imageStats": "{count} 件 · {days} 日",
   "share.copyFailed": "コピーに失敗しました。もう一度お試しください",
@@ -354,10 +336,6 @@ const messages = {
   "explorer.hourlyScopeFallback":
     "選択したスペースでは時間別の内訳を表示できません。現在の{period}は {count} 件です。",
   "explorer.noRecords": "記録なし",
-  "explorer.periodNight": "夜間 (00-06)",
-  "explorer.periodMorning": "朝 (06-12)",
-  "explorer.periodAfternoon": "昼 (12-18)",
-  "explorer.periodEvening": "夕方 (18-24)",
   "explorer.dayBreakdown":
     "{count} 件のノート (朝:{q1} 昼:{q2} 夕:{q3} 夜:{q0})",
   "explorer.yearMonthSummary":
@@ -393,14 +371,12 @@ const messages = {
   "detail.backlinks": "参照されているノート",
   "detail.noRelations": "まだ参照はありません。",
   "detail.noOutgoing": "まだ参照はありません。上で検索して追加できます。",
-  "detail.relationType.reference": "参照",
-  "detail.relationType.comment": "コメント",
   "detail.related": "関連ノート",
   "detail.relatedViaRelation": "直接リンク",
   "detail.relationGraph": "関係図",
   "detail.graphCenter": "このノート",
   "detail.relatedSharedTags": "共通タグ {tags}",
-  "detail.relatedMemoPlaceholder": "ノートの内容を検索、またはノート ID を入力",
+  "detail.relatedMemoPlaceholder": "関連付けるノートの内容を検索",
   "detail.searchingRelations": "ノートを検索しています…",
   "detail.noRelationCandidates": "リンクできるノートが見つかりません",
   "detail.removeRelation": "「{content}」へのリンクを解除",
@@ -425,7 +401,6 @@ const messages = {
   "auth.showPassword": "パスワードを表示",
   "auth.hidePassword": "パスワードを隠す",
   "auth.signIn": "サインイン",
-  "auth.signingIn": "サインイン中…",
   "auth.confirmingSession": "サインインしました。ワークスペースを開いています…",
   "auth.sessionNotStored":
     "サインインは完了しましたが、ブラウザーがログイン状態を保存できませんでした。このサイトの Cookie がブロックされていないか確認して、もう一度お試しください。",
@@ -437,20 +412,16 @@ const messages = {
     "初期化は現在使用できません。しばらくしてから再試行するか、管理者に連絡してください。",
   "auth.recoveryRequired":
     "初期化には管理者による復元が必要です。2 人目のオーナーを作らないよう、初期化はロックされています。",
-  "auth.oneTimeSetup": "一回限りの初期化",
   "auth.setupTitle": "最初のワークスペースアカウントを作成",
   "auth.setupDescription":
     "このページはインスタンスが未初期化の間だけ利用でき、完了後は永久に閉じられます。",
   "auth.bootstrapSecret": "初期化シークレット",
-  "auth.setupSecretNotice":
-    "初期化シークレットは今回のみ使用します。安全な経路で入手してください。",
   "auth.displayName": "表示名",
   "auth.email": "メールアドレス",
   "auth.confirmPassword": "パスワードの確認",
   "auth.passwordLength": "パスワードは 8 文字以上である必要があります。",
   "auth.passwordMismatch": "2 つのパスワードが一致しません。",
   "auth.completeSetup": "初期化を完了",
-  "auth.settingUp": "初期化中…",
   "auth.setupFailed":
     "初期化に失敗しました。入力を確認してください。一部完了している場合は管理者に復旧を依頼してください。",
   "auth.accountTitle": "アカウントとアクセス",
@@ -484,7 +455,7 @@ const messages = {
   "voiceSettings.configure": "資格情報の設定",
   "voiceSettings.clearConfig": "音声設定を消去",
   "voiceSettings.clearConfirm":
-    "音声サービスの資格情報設定を消去してもよろしいですか？消去すると音声認識機能が無効になります。",
+    "現在の音声サービスの認証情報をクリアしますか？クリアすると音声認識機能が無効になります。",
   "admin.integrations.emailConfigure": "メール資格情報の設定",
   "admin.integrations.googleConfigure": "Google ログイン資格情報の設定",
   "admin.integrations.githubConfigure": "GitHub ログイン資格情報の設定",
@@ -497,10 +468,9 @@ const messages = {
   "auth.usernameHandle": "ユーザー名",
   "account.readerUntil": "リーダー有効期限: {date}",
   "auth.saveUsername": "ユーザー名を保存",
-  "auth.saving": "保存中…",
   "auth.usernameUpdateFailed": "ユーザー名を更新できませんでした。",
   "auth.emailOrUsername": "メールアドレスまたはユーザー名",
-  "auth.emailOrUsernamePlaceholder": "you@example.com または @username",
+  "auth.emailOrUsernamePlaceholder": "メールまたは @username",
   "auth.avatar": "アバター",
   "auth.changeAvatar": "アバターを変更",
   "auth.uploadAvatar": "画像をアップロード",
@@ -508,6 +478,7 @@ const messages = {
   "auth.avatarPresets": "かわいいプリセット",
   "auth.shufflePresets": "シャッフル",
   "auth.removeAvatar": "デフォルトに戻す",
+  "auth.saveAvatar": "アバターを保存",
   "auth.avatarUpdateFailed": "アバターを更新できませんでした。",
   "auth.nameTitle": "表示名",
   "auth.saveName": "名前を保存",
@@ -528,7 +499,7 @@ const messages = {
   "push.notConfigured":
     "プッシュ鍵が未設定です（FLAREMO_VAPID_PUBLIC_KEY / FLAREMO_VAPID_PRIVATE_KEY が必要）。",
   "auth.noEmailProviderNote":
-    "このインスタンスはメール未設定のため、パスワード再設定やメール確認は無効です。パスワード復旧は管理者にご依頼ください。",
+    "メール未設定のためパスワード再設定とメール確認は無効です。復旧は管理者へご依頼ください。",
   "auth.currentPassword": "現在のパスワード",
   "auth.newPassword": "新しいパスワード",
   "auth.changePassword": "パスワードを変更",
@@ -564,11 +535,9 @@ const messages = {
   "auth.tokenValidation":
     "名前を入力し、有効期間は空欄（365 日）、1〜365 の整数、またはノート権限のみ無期限を選択してください。",
   "auth.createToken": "トークンを作成",
-  "auth.creatingToken": "作成中…",
   "auth.tokenCreateFailed": "トークンを作成できませんでした。",
   "auth.noTokens": "個人アクセストークンはまだありません。上で作成できます。",
   "usage.vectorTitle": "ベクトル使用量",
-  "usage.vectorUnavailable": "ベクトル使用量を現在取得できません。",
   "usage.model": "モデル",
   "usage.vectors": "ベクトル数",
   "usage.stored": "保存済み次元",
@@ -593,24 +562,24 @@ const messages = {
   "usage.cfR2Ops": "今月の Class A / B 操作",
   "usage.cfPartial": "一部のデータを取得できませんでした",
   "usage.cfDisclaimer":
-    "数値は Cloudflare Analytics の公式値です。R2 ストレージは約 24 時間の遅延があります。最終的な請求は Cloudflare Dashboard を基準としてください。",
+    "Cloudflare Analytics 基準（R2 は約 24 時間遅延）。最終請求は Cloudflare Dashboard に従います。",
   "auth.unnamedToken": "名前のないトークン",
   "auth.active": "有効",
   "auth.revoked": "失効済み",
   "auth.expires": "有効期限",
   "auth.revokeToken": "失効させる",
   "auth.revokeTokenConfirm":
-    "失効させると、このトークンを使うクライアントは即座にアクセスを失い、復元できません。「{name}」を失効させますか？",
+    "「{name}」を取り消しますか？このトークンを使用するクライアントは直ちにアクセス権を失い、元に戻せません。",
   "auth.tokenRevokeFailed": "トークンを失効させられませんでした。",
   "auth.deleteToken": "削除",
   "auth.deleteTokenConfirm":
-    "削除するとこのトークンは一覧から永久に削除されます。「{name}」を削除しますか？",
+    "「{name}」を削除しますか？このトークンはリストから完全に削除されます。",
   "auth.tokenDeleteFailed": "トークンを削除できませんでした。",
   "auth.registerTitle": "FlareMo アカウントを作成",
   "auth.registerLink": "アカウントをお持ちでない方は登録",
   "auth.signUp": "登録",
   "auth.captchaRequired": "先にキャプチャを完了してください。",
-  "auth.captchaVerifying": "キャプチャを確認中…",
+  "auth.captchaVerifyAction": "キャプチャを確認",
   "auth.captchaFailed": "キャプチャの確認に失敗しました。再試行してください。",
   "auth.verifyEmailTitle": "メールアドレスを確認",
   "auth.verifyEmailSent": "確認メールを送信しました：",
@@ -624,7 +593,6 @@ const messages = {
   "auth.forgotPasswordDescription":
     "登録済みのメールアドレスを入力すると、リセットリンクをお送りします。",
   "auth.forgotPasswordSubmit": "リセットリンクを送信",
-  "auth.forgotPasswordSending": "送信中…",
   "auth.forgotPasswordSent":
     "登録済みのアドレスであれば、リセットメールを送信しました（1 時間有効）。メール内のリンクから新しいパスワードを設定してください。",
   "auth.forgotPasswordSelfHostHint":
@@ -633,7 +601,6 @@ const messages = {
   "auth.forgotPasswordFailed":
     "送信に失敗しました。しばらくしてから再試行してください。",
   "auth.resendVerification": "確認メールを再送信",
-  "auth.resendVerificationSending": "送信中…",
   "auth.resendVerificationSent":
     "確認メールを再送信しました。受信箱をご確認ください。",
   "auth.emailChangeVerificationSent":
@@ -650,7 +617,6 @@ const messages = {
     "新しいメールが有効になりました。今後はこちらでサインインしてください。",
   "auth.verifyEmailChangeInvalid":
     "リンクが無効か期限切れです。アカウントページからもう一度変更を開始してください。",
-  "auth.registering": "登録中…",
   "auth.registerFailed":
     "登録に失敗しました。入力を確認して再試行してください。",
   "auth.registrationClosed":
@@ -665,7 +631,6 @@ const messages = {
   "reset.missingToken":
     "リセットトークンがありません。管理者から渡された完全なリンクをお使いください。",
   "reset.submit": "パスワードを再設定",
-  "reset.submitting": "再設定中…",
   "reset.failed":
     "リセットに失敗しました。トークンの期限切れまたは使用済みの可能性があります。",
   "reset.success":
@@ -675,7 +640,6 @@ const messages = {
     "デプロイ時に設定した復旧キーで owner パスワードをリセットします。完了後、そのキーは直ちにローテーションまたは削除してください。",
   "recover.secret": "復旧キー",
   "recover.submit": "パスワードを復旧",
-  "recover.submitting": "復旧中…",
   "recover.failed":
     "復旧に失敗しました。復旧キーを確認して再試行してください。",
   "recover.success": "owner パスワードを復旧しました。サインインできます。",
@@ -694,7 +658,6 @@ const messages = {
   "admin.readerRevokeFailed": "リーダーを取り消せませんでした。",
   "admin.readerRevoked": "リーダーを取り消しました。",
   "admin.createUser": "メンバーを追加",
-  "admin.creatingUser": "追加中…",
   "admin.deleteUser": "チームから外す",
   "admin.deleteConfirm":
     "外すとこのメンバーはサインインできなくなります。非公開の内容と個人データは削除され、チーム公開・公開コンテンツは保持されます。",
@@ -740,7 +703,7 @@ const messages = {
   "admin.branding.accentHex": "16 進数カラーコード",
   "admin.branding.accentHint": "サイト全体に即時適用され、自動保存されます。",
   "admin.branding.accentHexHint":
-    "6 桁の 16 進数カラー（例: #7c3aed）を入力してください。",
+    "6 桁の 16 進数カラー（例: #8c857c）を入力してください。",
   "admin.branding.identity": "ロゴと製品名",
   "admin.branding.accent_flame": "フレーム",
   "admin.branding.accent_ocean": "オーシャン",
@@ -795,6 +758,10 @@ const messages = {
   "projects.newTask": "新規タスク",
   "projects.editProject": "プロジェクトを編集",
   "projects.editTask": "タスクを編集",
+  "projects.createProject": "プロジェクトを作成",
+  "projects.saveProject": "プロジェクトを保存",
+  "projects.createTask": "タスクを作成",
+  "projects.saveTask": "タスクを保存",
   "projects.allTasks": "すべてのタスク",
   "projects.allTasksEmptyTitle": "まだタスクがありません",
   "projects.allTasksEmptyDescription":
@@ -806,7 +773,7 @@ const messages = {
   "projects.tasksEmptyDescription":
     "このプロジェクトで最初のタスクを作成しましょう。",
   "projects.archive": "アーカイブ",
-  "projects.unarchive": "復元",
+  "projects.unarchive": "アーカイブを解除",
   "projects.advance.start": "着手",
   "projects.advance.complete": "完了にする",
   "projects.advance.reopen": "再度開く",
@@ -827,30 +794,22 @@ const messages = {
   "projects.field.notes": "備考",
   "projects.field.status": "ステータス",
   "projects.namePlaceholder": "例：サイト改修",
-  "projects.deleteProjectTitle": "プロジェクトを削除しますか？",
-  "projects.deleteProjectDescription":
-    "プロジェクトとそのすべてのタスクが削除されます。この操作は取り消せません。",
-  "projects.deleteTaskTitle": "タスクを削除しますか？",
-  "projects.deleteTaskDescription": "このタスクは永久に削除されます。",
   "toast.projectCreated": "プロジェクトを作成しました",
   "toast.projectUpdated": "プロジェクトを更新しました",
   "toast.projectArchived": "プロジェクトをアーカイブしました",
-  "toast.projectUnarchived": "プロジェクトを復元しました",
-  "toast.projectDeleted": "プロジェクトを削除しました",
+  "toast.projectUnarchived": "プロジェクトのアーカイブを解除しました",
   "toast.projectCreateFailed": "プロジェクトの作成に失敗しました",
   "toast.projectUpdateFailed": "プロジェクトの更新に失敗しました",
   "toast.projectArchiveFailed": "プロジェクトのアーカイブに失敗しました",
-  "toast.projectDeleteFailed": "プロジェクトの削除に失敗しました",
+  "toast.projectDeleteFailed": "プロジェクトをごみ箱へ移動できませんでした",
   "toast.taskCreated": "タスクを作成しました",
   "toast.taskUpdated": "タスクを更新しました",
-  "toast.taskDeleted": "タスクを削除しました",
   "toast.taskCreateFailed": "タスクの作成に失敗しました",
   "toast.taskUpdateFailed": "タスクの更新に失敗しました",
-  "toast.taskDeleteFailed": "タスクの削除に失敗しました",
+  "toast.taskDeleteFailed": "タスクをごみ箱へ移動できませんでした",
   "update.title": "最新です",
   "update.checkUpdates": "更新を確認",
   "update.availableTitle": "新しいバージョン {version} があります",
-  "update.badge": "更新あり",
   "update.versionLine": "v{current} · {published} に公開",
   "update.versionLineNoDate": "現在 v{current}",
   "update.rangeLine": "v{current} → v{latest} · {published} に公開",
@@ -861,21 +820,6 @@ const messages = {
     "このインスタンスはワンクリック更新のリポジトリ未設定です。デプロイガイドに沿って手動でアップグレードしてください。",
   "update.releaseNotes": "リリースノート",
   "update.guide": "更新ガイド",
-  "pwa.installTitle": "デスクトップアプリをインストール",
-  "pwa.installDescription":
-    "FlareMo をデスクトップやホーム画面にインストールすると、ネイティブアプリのように開け、オフライン記録と自動同期に対応します。",
-  "pwa.installButton": "FlareMo をインストール",
-  "pwa.installUnavailable":
-    "このブラウザーは直接インストールに対応していません。",
-  "pwa.iosHint":
-    "Safari で「共有」をタップし、「ホーム画面に追加」を選ぶとインストールできます。",
-  "pwa.installedTitle": "アプリとしてインストール済み",
-  "pwa.installedDescription":
-    "現在は独立したウィンドウで動作しています。オフラインのノートは再接続後に自動同期されます。",
-  "pwa.offlineTitle": "オフライン対応",
-  "pwa.offlineDescription":
-    "オフラインでもノートや下書きを書き続けられます。接続が戻ると順番に自動提出されます。",
-  "pwa.dismiss": "今後表示しない",
   "pwa.updateAvailable": "新しいバージョンがあります",
   "pwa.updateDescription": "再読み込みすると最新版を利用できます。",
   "auth.tab.plugins": "プラグイン",
@@ -884,7 +828,7 @@ const messages = {
   "auth.socialSignInHint": "または以下で続行",
   "admin.integrations.emailTitle": "メールサービス",
   "admin.integrations.emailDescription":
-    "登録確認やパスワード再設定などのトランザクションメールの送信設定。Resend（HTTP API、SMTP 不要）に対応。環境変数（FLAREMO_EMAIL_PROVIDER）が完全に設定されている場合はそちらが優先されます。",
+    "確認・再設定メールを Resend HTTP API（SMTP 不要）で送信します。FLAREMO_EMAIL_PROVIDER 環境変数が揃っている場合はそちらが優先されます。",
   "admin.integrations.emailEnvManaged":
     "環境変数で管理されているため、ここでは編集できません。",
   "admin.integrations.emailConfigured":
@@ -893,7 +837,7 @@ const messages = {
     "メールプロバイダ未設定：確認メールとパスワード再設定メールは利用できません。",
   "admin.integrations.emailCloudflareNote":
     "現在 Cloudflare EMAIL バインディング（環境変数）で送信中のため、ここでは編集できません。",
-  "admin.integrations.emailFrom": "送信元アドレス（例: no-reply@example.com）",
+  "admin.integrations.emailFrom": "送信元アドレス",
   "admin.integrations.emailFromName": "送信者名（省略可）",
   "admin.integrations.emailApiKey": "Resend API キー",
   "admin.integrations.saved": "連携設定を保存しました。",
@@ -907,26 +851,23 @@ const messages = {
   "admin.integrations.emailError": "メール設定の保存に失敗しました。",
   "admin.integrations.oauthTitle": "ソーシャルログイン",
   "admin.integrations.oauthDescription":
-    "設定するとログインページに対応ボタンが表示され、確認済みの Google/GitHub メールアドレスと一致するアカウントへ自動的に紐付きます。コールバック URL を各プラットフォームの OAuth アプリ設定に登録してください。",
+    "設定するとログイン画面にボタンが表示され、確認済みの Google/GitHub メールは同一アカウントに統合されます。プロバイダー側でコールバック URL を登録してください。",
   "admin.integrations.oauthEnvManaged":
     "環境変数（FLAREMO_OAUTH_*）で管理されているため、ここでは編集できません。",
   "admin.integrations.oauthClientId": "クライアント ID",
   "admin.integrations.oauthClientSecret": "クライアントシークレット",
   "admin.integrations.oauthCallbackPrefix": "コールバック URL：",
-  "admin.integrations.providerActive": "有効",
   "admin.integrations.oauthConfirmDelete":
     "保存済みのソーシャルログイン設定を削除し、ログインページからボタンを外します。",
   "admin.integrations.oauthError":
     "ソーシャルログイン設定の保存に失敗しました。",
   "admin.plugins.description":
-    "共有カードなどのプラグイン機能を管理します：有効化、並べ替え、デフォルト設定、オプション調整。コミュニティ製プラグインはここで有効にするまでオフです。",
+    "共有カードなどのプラグインの有効化・並び替え・設定を行います。コミュニティ製は既定で無効です。",
   "admin.plugins.plugins": "インストール済みプラグイン",
   "admin.plugins.cards": "共有カード",
   "admin.plugins.tierOfficial": "公式",
   "admin.plugins.tierCommunity": "コミュニティ",
   "admin.plugins.cardCount": "{count} 枚のカード",
-  "admin.plugins.kindSandbox": "サンドボックス",
-  "admin.plugins.kindDocument": "ドキュメント",
   "admin.plugins.defaultBadge": "デフォルト",
   "admin.plugins.pluginOff": "プラグインはオフです",
   "admin.plugins.moveUp": "上へ",
@@ -954,8 +895,6 @@ const messages = {
   "admin.plugins.storeDescription":
     "ディレクトリからプラグインをインストールできます。インストール直後はオフで、有効にするまでユーザーには見えません。",
   "admin.plugins.storeEmpty": "インストール可能なプラグインがまだありません。",
-  "admin.plugins.storeUnavailable":
-    "ディレクトリを利用できません。後でもう一度お試しください。",
   "share.loadingTemplate": "テンプレートを読み込み中…",
   "share.sandboxFrameTitle": "共有カードのプレビュー",
   "share.templateUnavailable":
@@ -977,7 +916,6 @@ const messages = {
   "theme.lightDescription": "清潔で明るいインターフェーススタイル",
   "theme.dark": "ダーク",
   "theme.darkDescription": "暗所でも目に優しいスタイル",
-  "theme.previewDetails": "ショートカット",
   "theme.shortcutTip": "非入力エリアで D キーを押すと明暗モードを切り替えます",
   "admin.selfBadge": "あなた",
   "admin.expired": "期限切れ",
@@ -1002,7 +940,6 @@ const messages = {
   "search.spotlightPlaceholder": "メモ、タスク、アクションを検索…",
   "search.triggerPlaceholder": "メモを検索…",
   "search.viewInTimeline": "タイムラインで「{query}」を検索",
-  "search.pressEnterHint": "Enter キーで表示",
   "search.actionNewMemo": "新規メモ",
   "search.actionToggleTheme": "外観モードを切り替え",
   "search.shortcutHintC": "ショートカット C",
@@ -1023,7 +960,6 @@ const messages = {
   "composer.mention": "メンバーをメンション",
   "common.more": "その他",
   "article.wordCount": "{count} 字",
-  "review.walkKeyHint": "← → キーでも進めます",
   "comments.title": "コメント",
   "comments.placeholder": "コメントや注釈を書く…",
   "comments.empty": "まだコメントはありません",
@@ -1035,7 +971,7 @@ const messages = {
   "comments.replyTo": "元のメモへ",
   "memo.pinned": "ピン留め",
   "projects.group.overdue": "期限切れ",
-  "projects.group.doneToday": "今日完了",
+  "projects.group.doneToday": "完了",
   "projects.view.today": "今日",
   "projects.view.todayHint": "今日が期限・期限切れの ToDo",
   "projects.view.todayEmptyTitle": "今日やることはありません",
@@ -1087,8 +1023,6 @@ const messages = {
   "projects.pickerLabel": "プロジェクトを選ぶ",
   "projects.allProjects": "すべてのプロジェクト",
   "projects.archivedGroup": "アーカイブ済み",
-  "review.todayIntro": "読み返すメモがあと {count} 件あります。",
-  "review.todayIntroEmpty": "今日読み返す古いメモはありません。",
   "review.deckProgress": "{current} / {total}",
   "review.previous": "前へ",
   "review.next": "次へ",
@@ -1098,14 +1032,12 @@ const messages = {
     "{count} 件の古いメモを読み返しました。読んだメモは 1 か月間表示されません。",
   "review.readAgain": "最初から",
   "review.goWalk": "ランダムウォークへ",
-  "review.walkIntro": "古いメモから出発し、タグとリンクをたどって次のメモへ。",
   "review.walkBack": "戻る",
   "article.filterAll": "すべて",
   "article.filterEmpty": "まだ記事はありません",
   "review.daysAgo": "{count} 日前",
   "review.weeksAgo": "{count} 週間前",
   "review.monthsAgo": "{count} か月前",
-  "review.todayIntroDone": "今日の {count} 件はすべて読み終えました。",
   "review.reply": "ひとこと足す",
   "review.archive": "アーカイブ",
   "review.mute": "今後表示しない",
@@ -1120,6 +1052,7 @@ const messages = {
   "review.mutedCount": "{count} 件",
   "review.mutedNone": "なし",
   "review.mutedRestore": "すべて戻す",
+  "review.mutedRestored": "非表示のメモをすべて振り返りに戻しました",
   "review.doneWeek": "今週は {count} 件の新しいメモを書きました。",
   "review.doneWeekEmpty":
     "今週はまだ新しいメモがありません。今日ひとつ書いてみましょう。",
@@ -1131,7 +1064,6 @@ const messages = {
   "connect.codePlaceholder": "XXXX-XXXX",
   "connect.codeHint": "英数字 8 桁（0・O・1・I は使いません）。",
   "connect.submit": "ペアリングを承認",
-  "connect.submitting": "承認しています…",
   "connect.approvedTitle": "ペアリングを承認しました",
   "connect.approvedDescription":
     "「{name}」があなたの FlareMo にアクセスできるようになりました。",
@@ -1175,10 +1107,7 @@ const messages = {
   "connect.clientType.script": "スクリプト",
   "connect.clientType.manual": "手動トークン",
   "insight.title": "AI インサイト",
-  "insight.description":
-    "接続済みの AI クライアントにこのノートを読ませ、短いインサイトを返してもらいます。",
   "insight.generate": "インサイトを生成",
-  "insight.creating": "送信しています…",
   "insight.pending": "AI クライアントの処理を待っています…",
   "insight.pendingHint": "通常は 1 分以内に返ります。",
   "insight.timeoutTitle": "まだ結果がありません",
@@ -1190,7 +1119,7 @@ const messages = {
   "insight.loadFailed":
     "インサイトを読み込めませんでした。もう一度お試しください。",
   "insight.retry": "再試行",
-  "insight.delete": "削除",
+  "insight.delete": "インサイトを削除",
   "insight.deleteTitle": "このインサイトを削除しますか？",
   "insight.deleteDescription": "削除すると元に戻せません。",
   "insight.deleted": "インサイトを削除しました",
@@ -1204,7 +1133,20 @@ const messages = {
   "detail.hideComparison": "比較を閉じる",
   "detail.revisionIdentical": "現在の内容と同じです",
   "admin.plugins.uninstallConfirm":
-    "「{name}」をアンインストールしますか？パッケージが削除され、共有カードは利用できなくなります。",
+    "「{name}」をアンインストールしますか？インストール済みのプラグインパッケージが削除され、関連する共有カードは使用できなくなります。",
+  "article.toolbarLabel": "書式ツールバー",
+  "article.saveFailedRetry": "保存に失敗しました。再試行",
+  "editor.unsavedEscHint": "未保存の変更があります。もう一度 Esc を押すと破棄",
+  "editor.discardChanges": "変更を破棄",
+  "detail.diffLegend": "旧バージョン (−) → 現在 (+)",
+  "account.dangerZone": "危険な操作",
+  "admin.plugins.toggleCards": "共有カードを展開または折りたたむ",
+  "account.avatarPreset.bottts": "ボット",
+  "account.avatarPreset.lorelei": "アニメ",
+  "account.avatarPreset.thumbs": "親指",
+  "account.avatarPreset.adventurer": "冒険者",
+  "account.avatarPreset.pixelArt": "ドット絵",
+  "account.avatarPreset.notionists": "シンプル手描き",
 } as const satisfies Record<TranslationKey, string>;
 
 export const ja = messages;

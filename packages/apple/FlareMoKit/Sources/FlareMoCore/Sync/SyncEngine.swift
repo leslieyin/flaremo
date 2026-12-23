@@ -22,24 +22,76 @@ public struct SyncEngine: Sendable {
         self.remoteApply = RemoteApplyStore(database: database)
     }
 
-    /// 一轮完整同步：先拉（拿到别人的改动），再推（把自己的改动送出去）。
+    /// 一轮完整同步：先拉（排空所有增量分页），再推（连续送完就绪 outbox 批次）。
     ///
     /// 顺序不是随意的：先拉能把服务端的最新版本取回来，后面推的时候
     /// `expected_version` 才是准的，冲突会显著变少。
     public func runOnce(pageLimit: Int = 200, pushLimit: Int = 20) async -> SyncRunSummary {
         var summary = SyncRunSummary()
         do {
-            summary.pull = try await pullOnce(pageLimit: pageLimit)
+            summary.pull = try await pullAllPages(pageLimit: pageLimit)
+        } catch SyncError.cursorExpired {
+            // 服务端 410：游标早于裁剪窗口，清空事实层（保留 outbox/blobs）后全量重拉。
+            do {
+                _ = try database.prepareFullResync()
+                summary.pull = try await pullAllPages(pageLimit: pageLimit)
+            } catch {
+                summary.pullErrorKind = Self.classify(error)
+                summary.pullError = String(describing: error)
+                return summary
+            }
         } catch {
+            summary.pullErrorKind = Self.classify(error)
             summary.pullError = String(describing: error)
             return summary
         }
         do {
-            summary.push = try await pushOnce(limit: pushLimit)
+            summary.push = try await pushAllBatches(limit: pushLimit)
         } catch {
+            summary.pushErrorKind = Self.classify(error)
             summary.pushError = String(describing: error)
         }
         return summary
+    }
+
+    private func pullAllPages(pageLimit: Int, maxPages: Int = 20) async throws -> PullSummary {
+        var totalApplied = 0
+        var lastNextSince = 0
+        var hasMore = false
+        for _ in 0..<maxPages {
+            let page = try await pullOnce(pageLimit: pageLimit)
+            totalApplied += page.applied
+            lastNextSince = page.nextSince
+            hasMore = page.hasMore
+            if !page.hasMore || page.applied == 0 {
+                break
+            }
+        }
+        return PullSummary(applied: totalApplied, nextSince: lastNextSince, hasMore: hasMore)
+    }
+
+    private func pushAllBatches(limit: Int, maxBatches: Int = 10) async throws -> PushSummary {
+        var totalAttempted = 0
+        var totalApplied = 0
+        var totalConflicts = 0
+        var totalRetried = 0
+        for _ in 0..<maxBatches {
+            let batch = try await pushOnce(limit: limit)
+            totalAttempted += batch.attempted
+            totalApplied += batch.applied
+            totalConflicts += batch.conflicts
+            totalRetried += batch.retried
+            // 没有剩余项或本批全部进入退避时立即收手，避免死循环。
+            if batch.attempted < limit || (batch.applied == 0 && batch.conflicts == 0) {
+                break
+            }
+        }
+        return PushSummary(
+            attempted: totalAttempted,
+            applied: totalApplied,
+            conflicts: totalConflicts,
+            retried: totalRetried
+        )
     }
 
     // MARK: 拉
@@ -54,26 +106,60 @@ public struct SyncEngine: Sendable {
         let page = try await transport.fetchChanges(since: state.seq, limit: pageLimit)
 
         guard !page.changes.isEmpty else {
+            if page.nextSeq > state.seq {
+                try syncState.advanceSeq(to: page.nextSeq)
+            }
             try syncState.recordPull()
-            return PullSummary(applied: 0, nextSince: state.seq, hasMore: page.hasMore)
+            return PullSummary(applied: 0, nextSince: max(state.seq, page.nextSeq), hasMore: page.hasMore)
         }
 
-        // v1 只落 memo（附件/文章等实体在 M1+ 接），其余引用先跳过但不阻塞水位。
-        let memoIDs = page.changes
-            .filter { $0.entity == "memo" && $0.op != "delete" }
-            .map(\.entityId)
+        // 按 seq 顺序归并同一页内同一实体的最终操作：
+        // 若同一条 memo 先 delete 后 upsert（恢复），最终状态是 upsert，绝不能在 hydrate 后再被墓碑覆盖。
+        let orderedChanges = page.changes.sorted { $0.seq < $1.seq }
+        var latestMemoChange: [String: (op: String, version: Int)] = [:]
+        var latestRelationOp: [String: String] = [:]
+        for change in orderedChanges {
+            switch change.entity {
+            case "memo":
+                latestMemoChange[change.entityId] = (change.op, change.version)
+            case "relation":
+                latestRelationOp[change.entityId] = change.op
+            default:
+                break
+            }
+        }
 
-        if !memoIDs.isEmpty {
-            let hydration = try await transport.hydrate(HydrateRequest(memoIds: memoIDs))
+        // 拉回 memo 与 relation 正文；单次 hydrate 服务端上限 200 id，按 180 分片。
+        let memoIDs = latestMemoChange
+            .compactMap { $0.value.op != "delete" ? $0.key : nil }
+            .sorted()
+        let relationIDs = latestRelationOp
+            .compactMap { $0.value != "delete" ? $0.key : nil }
+            .sorted()
+
+        for chunk in Self.chunked(memoIDs, size: 180) {
+            let hydration = try await transport.hydrate(HydrateRequest(memoIds: chunk))
             try remoteApply.apply(memos: hydration.memos)
+            try remoteApply.apply(relations: hydration.relations)
+        }
+        for chunk in Self.chunked(relationIDs, size: 180) {
+            let hydration = try await transport.hydrate(HydrateRequest(relationIds: chunk))
+            try remoteApply.apply(relations: hydration.relations)
         }
 
-        // 删除也是变更：服务端 hydrate 不会返回已删除的行，这里直接落墓碑。
-        let deletedMemoIDs = page.changes
-            .filter { $0.entity == "memo" && $0.op == "delete" }
-            .map(\.entityId)
-        if !deletedMemoIDs.isEmpty {
-            try markDeleted(memoIDs: deletedMemoIDs)
+        // 删除也是变更：服务端 hydrate 不会返回已删除的行，这里按最终状态落墓碑/删关系。
+        let deletedMemos = latestMemoChange
+            .compactMap { $0.value.op == "delete" ? (id: $0.key, version: $0.value.version) : nil }
+            .sorted { $0.id < $1.id }
+        if !deletedMemos.isEmpty {
+            try markDeleted(memos: deletedMemos)
+        }
+
+        let deletedRelationMemoIDs = latestRelationOp
+            .compactMap { $0.value == "delete" ? $0.key : nil }
+            .sorted()
+        if !deletedRelationMemoIDs.isEmpty {
+            try deleteRelations(memoIDs: deletedRelationMemoIDs)
         }
 
         try syncState.advanceSeq(to: page.nextSeq)
@@ -85,17 +171,32 @@ public struct SyncEngine: Sendable {
         )
     }
 
-    /// 服务端说这条没了：本地落墓碑（保留行，等 30 天清理）。
-    private func markDeleted(memoIDs: [String]) throws {
+    /// 服务端说这条没了：本地落墓碑（保留行，等 30 天清理），版本号对齐服务端而不盲目自增。
+    private func markDeleted(memos: [(id: String, version: Int)]) throws {
         try database.write { db in
-            for id in memoIDs {
+            let nowString = ISOTimestamp.now().string
+            for entry in memos {
                 try db.execute(
                     sql: """
                         UPDATE memos
-                        SET status = 'trashed', deleted_at = ?, version = version + 1
-                        WHERE id = ? AND deleted_at IS NULL
+                        SET status = 'trashed',
+                            deleted_at = COALESCE(deleted_at, ?),
+                            version = MAX(version, ?)
+                        WHERE id = ?
                         """,
-                    arguments: [ISOTimestamp.now().string, id]
+                    arguments: [nowString, entry.version, entry.id]
+                )
+            }
+        }
+    }
+
+    /// 服务端删除关系行（如删除评论）：清理本地 `memo_relations` 防止孤儿关系残留。
+    private func deleteRelations(memoIDs: [String]) throws {
+        try database.write { db in
+            for memoID in memoIDs {
+                try db.execute(
+                    sql: "DELETE FROM memo_relations WHERE memo_id = ?",
+                    arguments: [memoID]
                 )
             }
         }
@@ -128,6 +229,15 @@ public struct SyncEngine: Sendable {
             }
             switch result.status {
             case "applied", "duplicate":
+                if item.entity == .relation,
+                   item.op == .create,
+                   let serverID = result.serverEntityId,
+                   !serverID.isEmpty,
+                   serverID != item.entityId
+                {
+                    try MemoCommentStore(database: database, userId: "")
+                        .reconcileCommentID(localID: item.entityId, serverID: serverID)
+                }
                 try outbox.complete(id: item.id)
                 applied += 1
             case "conflict":
@@ -164,6 +274,18 @@ public struct SyncEngine: Sendable {
         return nil
     }
 
+    private static func chunked(_ items: [String], size: Int) -> [[String]] {
+        guard !items.isEmpty, size > 0 else { return [] }
+        var chunks: [[String]] = []
+        var offset = 0
+        while offset < items.count {
+            let end = min(offset + size, items.count)
+            chunks.append(Array(items[offset..<end]))
+            offset = end
+        }
+        return chunks
+    }
+
     private static func operation(from item: OutboxItem) -> PushOperation {
         PushOperation(
             idempotencyKey: item.idempotencyKey,
@@ -175,9 +297,38 @@ public struct SyncEngine: Sendable {
             payload: item.payload
         )
     }
+    private static func classify(_ error: any Error) -> SyncFailureKind {
+        if error is CancellationError {
+            return .cancelled
+        }
+        if let syncError = error as? SyncError {
+            switch syncError {
+            case .unauthorized: return .unauthorized
+            case .retryable: return .retryable
+            case .cursorExpired: return .cursorExpired
+            }
+        }
+        if let apiError = error as? FlareMoAPIError {
+            switch apiError {
+            case .unauthorized, .notAuthenticated: return .unauthorized
+            case .transport: return .retryable
+            default: return .other
+            }
+        }
+        return .other
+    }
 }
 
 // MARK: - 结果
+
+/// 同步失败的结构化分类，供 UI 层精确映射文案与动作（避免对 debugDescription 做子串匹配）。
+public enum SyncFailureKind: Sendable, Equatable {
+    case unauthorized
+    case retryable
+    case cursorExpired
+    case cancelled
+    case other
+}
 
 public struct PullSummary: Sendable, Equatable {
     public var applied: Int
@@ -197,6 +348,8 @@ public struct SyncRunSummary: Sendable, Equatable {
     public var push: PushSummary?
     public var pullError: String?
     public var pushError: String?
+    public var pullErrorKind: SyncFailureKind?
+    public var pushErrorKind: SyncFailureKind?
 
     public init() {}
 }
